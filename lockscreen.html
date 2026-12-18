@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lock Screen</title>
+    <link rel="stylesheet" href="/src/styles/theme.css" />
+    <link rel="stylesheet" href="/src/styles/lockscreen.css" />
+    <link rel="stylesheet" href="/src/styles/lyrics-engine.css" />
+  </head>
+  <body>
+    <div class="ls-root stage-default" id="lsRoot">
+      <!-- BACKGROUND LAYERS -->
+      <div class="ls-bg-layer" id="lsBgLayer">
+        <div class="ls-bg-img" id="lsBgImg"></div>
+        <video class="ls-bg-video" id="lsBgVideo" autoplay loop muted playsinline></video>
+        <canvas class="ls-bg-canvas" id="lsBgCanvas"></canvas>
+        <div class="ls-bg-cover-aura" id="lsBgCoverAura"></div>
+      </div>
+      <div class="ls-bg-scrim"></div>
+
+      <!-- SNAP GUIDE LINES (Move... Mode) -->
+      <div class="snap-guide-x" id="snapGuideX"></div>
+      <div class="snap-guide-y" id="snapGuideY"></div>
+
+      <!-- TOP-RIGHT CORNER "Aa" STYLE CYCLER -->
+      <button class="ls-aa-btn" id="lsAaBtn" title="Cycle clock font style" type="button">Aa</button>
+
+      <!-- STAGE 0: DEFAULT VIEW (CLOCK + RECORD & PLAYER) -->
+      <div class="ls-default-layer" id="lsDefaultLayer">
+        <!-- CLOCK -->
+        <div class="ls-clock-box" id="lsClockBox">
+          <div class="ls-clock-date" id="lsClockDate">Thu 17 Dec</div>
+          <div class="ls-clock-time" id="lsClockTime">5:44</div>
+        </div>
+
+        <!-- RECORD + PLAYER -->
+        <div class="ls-player-box" id="lsPlayerBox">
+          <div class="ls-vinyl-wrap" id="lsVinylWrap" title="Click cover to expand">
+            <div class="ls-vinyl-disc" id="lsVinylDisc">
+              <div class="ls-vinyl-sheen"></div>
+              <div class="ls-vinyl-label" id="lsVinylLabel">
+                <img id="lsVinylArt" alt="" />
+                <span class="ls-vinyl-hole"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ls-player-card glass-liquid" id="lsPlayerCard">
+            <div class="ls-card-top">
+              <button class="ls-card-cover-btn" id="lsCardCoverBtn" title="Switch view" type="button">
+                <img id="lsCardCoverImg" alt="" />
+                <svg class="ls-card-cover-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </button>
+              <div class="ls-card-meta">
+                <div class="ls-card-title" id="lsCardTitle">Not Playing</div>
+                <div class="ls-card-artist" id="lsCardArtist">Play something in Spotify or any player</div>
+              </div>
+            </div>
+
+            <div class="ls-card-progress">
+              <span class="ls-card-time" id="lsCardElapsed">0:00</span>
+              <input class="ls-card-seek" id="lsCardSeek" type="range" min="0" max="1000" value="0" aria-label="Seek track" />
+              <span class="ls-card-time" id="lsCardRemaining">-0:00</span>
+            </div>
+
+            <div class="ls-card-controls">
+              <button class="ls-ctrl-btn" id="lsPrevBtn" title="Previous" type="button">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" /></svg>
+              </button>
+              <button class="ls-ctrl-btn play" id="lsPlayBtn" title="Play / Pause" type="button">
+                <svg id="lsPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+              </button>
+              <button class="ls-ctrl-btn" id="lsNextBtn" title="Next" type="button">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zm-10 12 8.5-6L6 6z" /></svg>
+              </button>
+              <button class="ls-ctrl-btn lyrics-btn" id="lsLyricsToggleBtn" title="View lyrics" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
+                  <path d="M8 9h8M8 13h5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 1: FULL-SIZE COVER VIEW -->
+      <div class="ls-cover-stage" id="lsCoverStage">
+        <button class="ls-full-cover-btn" id="lsFullCoverBtn" title="Click for lyrics" type="button">
+          <img id="lsFullCoverImg" alt="Album Cover" />
+          <div class="ls-full-cover-fallback" id="lsFullCoverFallback">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+          </div>
+        </button>
+        <div class="ls-full-cover-meta">
+          <div class="ls-full-title" id="lsFullTitle">Not Playing</div>
+          <div class="ls-full-artist" id="lsFullArtist"></div>
+        </div>
+        <div class="ls-full-hint">Click cover for lyrics · Space to cycle · Esc to exit</div>
+      </div>
+
+      <!-- STAGE 2: LIVE SYNCED LYRICS VIEW -->
+      <div class="ls-lyrics-stage" id="lsLyricsStage">
+        <div class="ls-lyrics-engine-host" id="lsLyricsEngineHost"></div>
+        <div class="ls-lyrics-header">
+          <button class="ls-lyrics-mini-cover" id="lsLyricsBackCover" title="Return to default view" type="button">
+            <img id="lsLyricsMiniImg" alt="" />
+          </button>
+          <div class="ls-lyrics-meta">
+            <div class="ls-lyrics-song" id="lsLyricsSong">Song Title</div>
+            <div class="ls-lyrics-artist" id="lsLyricsArtist">Artist</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOVE... EDIT MODE FLOATING TOOLBAR -->
+      <div class="ls-move-toolbar" id="lsMoveToolbar">
+        <div class="ls-move-title" id="lsMoveTitle">Drag the player where you want it</div>
+        <div class="ls-move-sub">Enter to keep it there · Esc to leave it as it was</div>
+        <div class="ls-move-actions">
+          <button class="move-btn secondary" id="lsMoveResetBtn" type="button">Reset</button>
+          <button class="move-btn secondary" id="lsMoveCancelBtn" type="button">Cancel</button>
+          <button class="move-btn primary" id="lsMoveDoneBtn" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/lockscreen.js"></script>
+  </body>
+</html>

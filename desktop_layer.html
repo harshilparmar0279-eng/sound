@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desktop Layer</title>
+    <link rel="stylesheet" href="/src/styles/theme.css" />
+    <link rel="stylesheet" href="/src/styles/desktop-layer.css" />
+    <link rel="stylesheet" href="/src/styles/lyrics-engine.css" />
+  </head>
+  <body>
+    <div class="dl-root mode-turntable" id="dlRoot">
+      <!-- SHARED AMBIENT BACKDROPS -->
+      <div class="dl-bg-blur" id="dlBgBlur"></div>
+      <div class="dl-bg-aura" id="dlBgAura"></div>
+      <canvas class="dl-bg-live-canvas" id="dlLiveCanvas"></canvas>
+      <div class="dl-scrim"></div>
+
+      <!-- 1. TURNTABLE STYLE -->
+      <div class="dl-stage dl-turntable-stage" id="dlTurntableStage">
+        <div class="tt-composition">
+          <div class="tt-sleeve" id="ttSleeve">
+            <img id="ttSleeveImg" alt="" />
+          </div>
+
+          <div class="tt-chassis" id="ttChassis">
+            <div class="tt-platter-rim">
+              <div class="tt-vinyl" id="ttVinyl">
+                <div class="tt-vinyl-sheen"></div>
+                <div class="tt-vinyl-label">
+                  <img id="ttLabelImg" alt="" />
+                  <span class="tt-spindle"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tonearm assembly -->
+            <div class="tt-tonearm-base">
+              <div class="tt-tonearm-pivot"></div>
+              <div class="tt-tonearm-arm" id="ttTonearm">
+                <div class="tt-tonearm-head"></div>
+              </div>
+            </div>
+
+            <!-- Right-side pitch fader -->
+            <div class="tt-pitch-slot">
+              <div class="tt-pitch-track"></div>
+              <div class="tt-pitch-knob"></div>
+            </div>
+
+            <!-- Bottom-left 33/45 & power ring -->
+            <div class="tt-controls-left">
+              <span class="tt-power-ring" id="ttPowerRing"></span>
+              <span class="tt-speed-btn active">33</span>
+              <span class="tt-speed-btn">45</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. SLEEVE STYLE -->
+      <div class="dl-stage dl-sleeve-stage" id="dlSleeveStage">
+        <div class="sl-composition">
+          <div class="sl-art-row">
+            <div class="sl-vinyl" id="slVinyl">
+              <div class="sl-vinyl-sheen"></div>
+              <div class="sl-vinyl-label">
+                <img id="slLabelImg" alt="" />
+                <span class="sl-spindle"></span>
+              </div>
+            </div>
+            <div class="sl-cover" id="slCover">
+              <img id="slCoverImg" alt="" />
+            </div>
+          </div>
+
+          <div class="sl-meta">
+            <div class="dl-track-title" id="slTitle">Song Title</div>
+            <div class="dl-track-artist" id="slArtist">Artist</div>
+            <div class="dl-progress-wrap">
+              <div class="dl-progress-track">
+                <div class="dl-progress-fill" id="slProgressFill"></div>
+              </div>
+              <div class="dl-time-row">
+                <span id="slElapsed">0:00</span>
+                <span id="slRemaining">-0:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. AURA STYLE -->
+      <div class="dl-stage dl-aura-stage" id="dlAuraStage">
+        <div class="au-composition">
+          <div class="au-cover" id="auCover">
+            <img id="auCoverImg" alt="" />
+          </div>
+          <div class="au-meta">
+            <div class="dl-track-title" id="auTitle">Song Title</div>
+            <div class="dl-track-artist" id="auArtist">Artist</div>
+            <div class="dl-progress-wrap">
+              <div class="dl-progress-track">
+                <div class="dl-progress-fill" id="auProgressFill"></div>
+              </div>
+              <div class="dl-time-row">
+                <span id="auElapsed">0:00</span>
+                <span id="auRemaining">-0:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. LYRICS STYLE -->
+      <div class="dl-stage dl-lyrics-stage" id="dlLyricsStage">
+        <div class="dl-lyrics-engine-host" id="dlLyricsEngineHost"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/desktop-layer.js"></script>
+  </body>
+</html>

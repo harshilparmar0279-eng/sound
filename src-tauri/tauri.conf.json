@@ -1,0 +1,152 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Music Companion",
+  "version": "0.1.0",
+  "identifier": "com.musiccompanion.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Music Companion",
+        "url": "index.html",
+        "width": 780,
+        "height": 560,
+        "minWidth": 700,
+        "minHeight": 500,
+        "resizable": true,
+        "decorations": false,
+        "transparent": true,
+        "center": true,
+        "visible": true
+      },
+      {
+        "label": "island",
+        "title": "Dynamic Island",
+        "url": "island.html",
+        "width": 224,
+        "height": 44,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "label": "lockscreen",
+        "title": "Lock Screen",
+        "url": "lockscreen.html",
+        "width": 1280,
+        "height": 720,
+        "decorations": false,
+        "transparent": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "fullscreen": true,
+        "shadow": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "label": "desktop_layer",
+        "title": "Desktop Layer",
+        "url": "desktop_layer.html",
+        "width": 1280,
+        "height": 720,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": false,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "label": "tray_mixer",
+        "title": "Sound Mixer",
+        "url": "tray_mixer.html",
+        "width": 340,
+        "height": 420,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "label": "sound_widget",
+        "title": "Desktop Sound Card",
+        "url": "sound_widget.html",
+        "width": 340,
+        "height": 390,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": false,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "label": "beat_glow",
+        "title": "Beat Glow",
+        "url": "beat_glow.html",
+        "width": 1280,
+        "height": 720,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "fullscreen": true,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "label": "keycap_pet",
+        "title": "Keycap Companion",
+        "url": "keycap_pet.html",
+        "width": 96,
+        "height": 112,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

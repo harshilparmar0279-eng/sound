@@ -1,0 +1,434 @@
+import { renderLiveSceneFrame } from "./live-scenes.js";
+
+const SAMPLE_LINES_RAW = [
+  { time_ms: 0, end_ms: 3400, text: "Let the needle find the song" },
+  { time_ms: 3400, end_ms: 6800, text: "Every word arrives on time" },
+  { time_ms: 6800, end_ms: 10200, text: "Stay until the morning light" },
+  { time_ms: 10200, end_ms: 13600, text: "Turn the lights down low" },
+];
+
+function buildInterpolatedLine(timeMs, endMs, text) {
+  const tokens = text.split(/\s+/).filter(Boolean);
+  const totalWeight = tokens.reduce((acc, w) => acc + w.length + 1, 0) || 1;
+  const dur = Math.max(400, endMs - timeMs);
+  let acc = 0;
+  const words = tokens.map((w, idx) => {
+    const start_ms = timeMs + Math.round((dur * acc) / totalWeight);
+    acc += w.length + 1;
+    const w_end =
+      idx + 1 === tokens.length
+        ? endMs
+        : timeMs + Math.round((dur * acc) / totalWeight);
+    return { word: w, start_ms, end_ms: Math.max(start_ms + 80, w_end) };
+  });
+  return { time_ms: timeMs, end_ms: endMs, text, words };
+}
+
+export const SAMPLE_SYNCED_LYRICS = SAMPLE_LINES_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+
+export const SAMPLE_DURATION_MS = 13600;
+
+const WORD_PICTURE_MAP = [
+  [/^(down|low|fall|falling|drop|deep|neeche)$/i, "↓"],
+  [/^(up|high|sky|rise|fly|heaven|upar|aasman)$/i, "↑"],
+  [/^(sun|morning|light|bright|shine|glow|subah|roshni)$/i, "☀"],
+  [/^(night|moon|midnight|dark|raat|chaand)$/i, "🌙"],
+  [/^(star|stars|taara|taare)$/i, "★"],
+  [/^(love|heart|soul|dil|pyaar|ishq)$/i, "♥"],
+  [/^(song|music|sing|melody|tune|beat|needle|gaana)$/i, "♪"],
+  [/^(rain|tears|drop|baarish)$/i, "💧"],
+  [/^(fire|burn|flame|aag)$/i, "🔥"],
+  [/^(time|clock|wait|waqt)$/i, "◷"],
+];
+
+function getPictureForWord(word) {
+  const clean = word.replace(/[.,!?;:'"()[\]]/g, "");
+  for (const [re, icon] of WORD_PICTURE_MAP) {
+    if (re.test(clean)) return icon;
+  }
+  return "";
+}
+
+function hashFloat(seed) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function sampleDominantRgb(dataUrl, cb) {
+  if (!dataUrl) {
+    cb([96, 165, 250]);
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = 16;
+      c.height = 16;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, 16, 16);
+      const data = ctx.getImageData(0, 0, 16, 16).data;
+      let r = 0,
+        g = 0,
+        b = 0,
+        n = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        r += data[i];
+        g += data[i + 1];
+        b += data[i + 2];
+        n += 1;
+      }
+      cb([Math.round(r / n), Math.round(g / n), Math.round(b / n)]);
+    } catch {
+      cb([96, 165, 250]);
+    }
+  };
+  img.src = dataUrl;
+}
+
+function boostColorForReadability([r, g, b], isLightBg) {
+  if (isLightBg) {
+    return `rgb(${Math.round(r * 0.55)}, ${Math.round(g * 0.55)}, ${Math.round(b * 0.55)})`;
+  }
+  const maxC = Math.max(r, g, b, 1);
+  const scale = Math.min(2.2, 235 / maxC);
+  return `rgb(${Math.min(255, Math.round(r * scale + 35))}, ${Math.min(
+    255,
+    Math.round(g * scale + 35)
+  )}, ${Math.min(255, Math.round(b * scale + 35))})`;
+}
+
+export class LyricsRenderer {
+  constructor(container, { isPreview = false } = {}) {
+    this.container = container;
+    this.isPreview = isPreview;
+    this.albumRgb = [96, 165, 250];
+    this.lastThumbUrl = null;
+    this.reticlePos = { x: 0.5, y: 0.5 };
+    this.lastSignature = "";
+
+    this.container.innerHTML = `
+      <div class="le-stage ${isPreview ? "is-preview" : ""} bg-black">
+        <div class="le-bg-layer">
+          <div class="le-bg-solid"></div>
+          <div class="le-bg-cover"></div>
+          <div class="le-bg-aura"></div>
+          <canvas class="le-bg-live"></canvas>
+          <div class="le-bg-vignette"></div>
+        </div>
+        <div class="le-content"></div>
+      </div>
+    `;
+
+    this.stageEl = this.container.querySelector(".le-stage");
+    this.coverEl = this.container.querySelector(".le-bg-cover");
+    this.auraEl = this.container.querySelector(".le-bg-aura");
+    this.liveCanvas = this.container.querySelector(".le-bg-live");
+    this.contentEl = this.container.querySelector(".le-content");
+  }
+
+  updateArtwork(thumbnailUrl) {
+    if (thumbnailUrl === this.lastThumbUrl) return;
+    this.lastThumbUrl = thumbnailUrl || null;
+
+    if (thumbnailUrl) {
+      this.coverEl.style.backgroundImage = `url("${thumbnailUrl}")`;
+      sampleDominantRgb(thumbnailUrl, (rgb) => {
+        this.albumRgb = rgb;
+        const [r, g, b] = rgb;
+        this.auraEl.style.background = `radial-gradient(circle at 46% 42%, rgba(${r}, ${g}, ${b}, 0.85) 0%, rgba(${Math.round(
+          r * 0.28
+        )}, ${Math.round(g * 0.28)}, ${Math.round(b * 0.28)}, 0.96) 72%, #05060a 100%)`;
+      });
+    } else {
+      this.coverEl.style.backgroundImage = `radial-gradient(circle at 35% 35%, #1d4ed8 0%, #09132c 65%, #04060b 100%)`;
+      this.auraEl.style.background = `radial-gradient(circle at 48% 45%, rgba(99, 102, 241, 0.72) 0%, rgba(15, 23, 42, 0.96) 72%, #05060b 100%)`;
+      this.albumRgb = [139, 92, 246];
+    }
+  }
+
+  render({
+    config,
+    lines,
+    plain,
+    positionMs,
+    timeSec,
+    fft = { bass: 0.12, mid: 0.12, high: 0.12 },
+    thumbnailUrl = null,
+    liveSceneId = "light-wall",
+  }) {
+    this.updateArtwork(thumbnailUrl);
+
+    const style = config.lyrics_style || "lines";
+    let bg = config.lyrics_bg || "black";
+    if (style === "terminal" && bg !== "black" && bg !== "white") {
+      bg = "black";
+    }
+
+    const isLightBg = bg === "white";
+    this.stageEl.className = `le-stage ${this.isPreview ? "is-preview" : ""} bg-${bg}`;
+
+    // Resolve text color with auto-readability on white background
+    let textColor = config.lyrics_color || "#ffffff";
+    if (textColor === "album") {
+      textColor = boostColorForReadability(this.albumRgb, isLightBg);
+    } else if (isLightBg && textColor.toLowerCase() === "#ffffff") {
+      textColor = "#111827";
+    } else if (!isLightBg && textColor.toLowerCase() === "#000000") {
+      textColor = "#f4f4f5";
+    }
+
+    const mutedColor = isLightBg
+      ? "rgba(17, 24, 39, 0.34)"
+      : "rgba(255, 255, 255, 0.36)";
+    const lensBg = isLightBg ? "rgba(17, 24, 39, 0.12)" : "rgba(255, 255, 255, 0.15)";
+    const lensBorder = isLightBg ? "rgba(17, 24, 39, 0.22)" : "rgba(255, 255, 255, 0.32)";
+
+    this.stageEl.style.setProperty("--le-text", textColor);
+    this.stageEl.style.setProperty("--le-muted", mutedColor);
+    this.stageEl.style.setProperty("--le-lens-bg", lensBg);
+    this.stageEl.style.setProperty("--le-lens-border", lensBorder);
+
+    // Live background canvas if selected
+    if (bg === "live" && this.liveCanvas) {
+      const rect = this.stageEl.getBoundingClientRect();
+      const cw = Math.max(120, Math.round(rect.width));
+      const ch = Math.max(80, Math.round(rect.height));
+      if (this.liveCanvas.width !== cw || this.liveCanvas.height !== ch) {
+        this.liveCanvas.width = cw;
+        this.liveCanvas.height = ch;
+      }
+      const ctx = this.liveCanvas.getContext("2d");
+      if (ctx) {
+        renderLiveSceneFrame(ctx, cw, ch, liveSceneId, timeSec, fft);
+      }
+    }
+
+    const activeLines =
+      lines && lines.length > 0
+        ? lines
+        : plain
+        ? plain
+            .split("\n")
+            .filter((t) => t.trim())
+            .map((t, i) => buildInterpolatedLine(i * 3500, (i + 1) * 3500, t.trim()))
+        : SAMPLE_SYNCED_LYRICS;
+
+    // Locate active line & word
+    let lineIdx = 0;
+    for (let i = 0; i < activeLines.length; i++) {
+      if (activeLines[i].time_ms <= positionMs + 120) {
+        lineIdx = i;
+      } else {
+        break;
+      }
+    }
+
+    const currLine = activeLines[lineIdx] || activeLines[0];
+    const words =
+      currLine.words && currLine.words.length > 0
+        ? currLine.words
+        : buildInterpolatedLine(currLine.time_ms, currLine.end_ms || currLine.time_ms + 3000, currLine.text).words;
+
+    let wordIdx = 0;
+    for (let i = 0; i < words.length; i++) {
+      if (words[i].start_ms <= positionMs + 60) {
+        wordIdx = i;
+      } else {
+        break;
+      }
+    }
+
+    if (style === "stars") {
+      this.renderStars(currLine, words, lineIdx, wordIdx, config, textColor, mutedColor);
+      return;
+    }
+
+    const sig = `${style}|${bg}|${textColor}|${lineIdx}|${wordIdx}|${config.lyrics_scatter}|${config.lyrics_tilt}|${config.lyrics_glass}|${config.lyrics_pictures}`;
+    if (sig === this.lastSignature && style !== "terminal") {
+      return;
+    }
+    this.lastSignature = sig;
+
+    if (style === "lines") {
+      this.renderLines(activeLines, lineIdx, words, wordIdx);
+    } else if (style === "big-words" || style === "lens") {
+      this.renderKinetic(activeLines, lineIdx, words, wordIdx, config, style === "lens");
+    } else if (style === "terminal") {
+      this.renderTerminal(activeLines, lineIdx, currLine, words, positionMs);
+    }
+  }
+
+  renderLines(lines, lineIdx, words, wordIdx) {
+    const prev = lineIdx > 0 ? lines[lineIdx - 1].text : "";
+    const next = lineIdx + 1 < lines.length ? lines[lineIdx + 1].text : "";
+
+    const wordsHtml = words
+      .map((w, i) => `<span class="le-word-span ${i <= wordIdx ? "sung" : ""}">${escapeHtml(w.word)}</span>`)
+      .join(" ");
+
+    this.contentEl.innerHTML = `
+      <div class="le-lines-wrap">
+        <div class="le-line-item dim">${escapeHtml(prev)}</div>
+        <div class="le-line-item active">${wordsHtml}</div>
+        <div class="le-line-item dim">${escapeHtml(next)}</div>
+      </div>
+    `;
+  }
+
+  renderKinetic(lines, lineIdx, words, wordIdx, config, isLens) {
+    const prevWord =
+      wordIdx > 0
+        ? words[wordIdx - 1].word
+        : lineIdx > 0
+        ? (lines[lineIdx - 1].words?.slice(-1)[0]?.word || "")
+        : "";
+    const currWordObj = words[wordIdx] || { word: "" };
+    const nextWord =
+      wordIdx + 1 < words.length
+        ? words[wordIdx + 1].word
+        : lineIdx + 1 < lines.length
+        ? (lines[lineIdx + 1].words?.[0]?.word || "")
+        : "";
+
+    const scatterPct = Number(config.lyrics_scatter ?? 40) / 100;
+    const tiltPct = Number(config.lyrics_tilt ?? 35) / 100;
+    const glassPct = Number(config.lyrics_glass ?? 50) / 100;
+    const showPics = Boolean(config.lyrics_pictures);
+
+    const seed = lineIdx * 31 + wordIdx;
+    const maxDx = (this.isPreview ? 26 : 90) * scatterPct;
+    const maxDy = (this.isPreview ? 8 : 24) * scatterPct;
+    const dx = (hashFloat(seed + 1) * 2 - 1) * maxDx;
+    const dy = (hashFloat(seed + 2) * 2 - 1) * maxDy;
+    const tilt = (hashFloat(seed + 3) * 2 - 1) * 14 * tiltPct;
+
+    const pic = showPics ? getPictureForWord(currWordObj.word) : "";
+    const lensBlur = (1 + glassPct * 3.5).toFixed(1);
+    const lensRefract = (6 + glassPct * 18).toFixed(1);
+    const lensScale = isLens ? (1 + glassPct * 0.1).toFixed(3) : "1";
+
+    this.contentEl.innerHTML = `
+      <div class="le-kinetic-wrap ${isLens ? "is-lens" : ""}" style="--le-lens-blur:${lensBlur}px;--le-lens-refract:${lensRefract}px;">
+        <div class="le-k-word prev">${escapeHtml(prevWord)}</div>
+        <div class="le-k-word curr" style="transform: translate(${dx.toFixed(1)}px, ${dy.toFixed(
+      1
+    )}px) rotate(${tilt.toFixed(1)}deg) scale(${lensScale});">
+          <span>${escapeHtml(currWordObj.word)}</span>
+          ${pic ? `<span class="le-word-pic">${pic}</span>` : ""}
+        </div>
+        <div class="le-k-word next">${escapeHtml(nextWord)}</div>
+      </div>
+    `;
+  }
+
+  renderStars(currLine, words, lineIdx, wordIdx, config, textColor, mutedColor) {
+    let canvas = this.contentEl.querySelector(".le-stars-canvas");
+    if (!canvas) {
+      this.contentEl.innerHTML = `<canvas class="le-stars-canvas"></canvas>`;
+      canvas = this.contentEl.querySelector(".le-stars-canvas");
+    }
+
+    const rect = this.stageEl.getBoundingClientRect();
+    const w = Math.max(200, Math.round(rect.width));
+    const h = Math.max(100, Math.round(rect.height));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+
+    const scatter = 0.25 + (Number(config.lyrics_scatter ?? 40) / 100) * 0.65;
+    const pts = words.map((item, idx) => {
+      const baseT = words.length > 1 ? idx / (words.length - 1) : 0.5;
+      const x = w * (0.5 + (baseT - 0.5) * scatter + (hashFloat(lineIdx * 17 + idx) - 0.5) * 0.14 * scatter);
+      const y = h * (0.5 + (hashFloat(lineIdx * 29 + idx + 7) - 0.5) * 0.52 * scatter);
+      return { x, y, word: item.word };
+    });
+
+    if (pts.length === 0) return;
+
+    // Smooth reticle glide toward active word
+    const target = pts[Math.min(wordIdx, pts.length - 1)];
+    this.reticlePos.x += (target.x - this.reticlePos.x) * 0.22;
+    this.reticlePos.y += (target.y - this.reticlePos.y) * 0.22;
+
+    // Constellation lines
+    ctx.strokeStyle = mutedColor;
+    ctx.lineWidth = this.isPreview ? 0.8 : 1.2;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.stroke();
+
+    // Star nodes + words
+    const fontSize = this.isPreview ? 11 : 22;
+    ctx.font = `600 ${fontSize}px "Segoe UI Variable", "Segoe UI", "Nirmala UI", sans-serif`;
+    ctx.textAlign = "center";
+
+    pts.forEach((p, idx) => {
+      const isActive = idx === wordIdx;
+      const isPast = idx < wordIdx;
+      ctx.fillStyle = isActive ? textColor : isPast ? textColor : mutedColor;
+      ctx.globalAlpha = isActive ? 1 : isPast ? 0.72 : 0.45;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, isActive ? (this.isPreview ? 3.5 : 5.5) : 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillText(p.word, p.x, p.y - (this.isPreview ? 8 : 14));
+    });
+    ctx.globalAlpha = 1;
+
+    // Glowing crosshair reticle on active star
+    const rx = this.reticlePos.x;
+    const ry = this.reticlePos.y;
+    const rRad = this.isPreview ? 10 : 18;
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(rx, ry, rRad, 0, Math.PI * 2);
+    ctx.moveTo(rx - rRad - 5, ry);
+    ctx.lineTo(rx - rRad + 3, ry);
+    ctx.moveTo(rx + rRad - 3, ry);
+    ctx.lineTo(rx + rRad + 5, ry);
+    ctx.moveTo(rx, ry - rRad - 5);
+    ctx.lineTo(rx, ry - rRad + 3);
+    ctx.moveTo(rx, ry + rRad - 3);
+    ctx.lineTo(rx, ry + rRad + 5);
+    ctx.stroke();
+  }
+
+  renderTerminal(lines, lineIdx, currLine, words, positionMs) {
+    const prevText = lineIdx > 0 ? lines[lineIdx - 1].text.toLowerCase().replace(/\s+/g, ".") : "";
+    const fullLine = words.map((w) => w.word).join(".").toLowerCase();
+
+    const start = currLine.time_ms;
+    const end = Math.max(start + 400, currLine.end_ms || start + 3000);
+    const progress = Math.min(1, Math.max(0, (positionMs - start) / ((end - start) * 0.85)));
+    const charCount = Math.max(1, Math.round(fullLine.length * progress));
+    const typed = fullLine.slice(0, charCount);
+
+    this.contentEl.innerHTML = `
+      <div class="le-terminal-wrap">
+        ${prevText ? `<div class="le-term-line">&gt; ${escapeHtml(prevText)}</div>` : ""}
+        <div class="le-term-line active">&gt; ${escapeHtml(typed)}<span class="le-term-cursor"></span></div>
+      </div>
+    `;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}

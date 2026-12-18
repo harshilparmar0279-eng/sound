@@ -1,0 +1,126 @@
+:root,
+html[data-theme="black"] {
+  --bg-main: #0c0c0e;
+  --bg-sidebar: #09090b;
+  --bg-input: #161619;
+  --bg-card: #151518;
+  --bg-card-on: #1e1e22;
+  --bg-pill-active: #26262a;
+  --bg-art-idle: #27272a;
+  --bg-circle-off: #2c2c30;
+  --bg-circle-on: #ffffff;
+
+  --border-window: #1f1f23;
+  --border-sidebar: #1c1c20;
+  --border-card: #26262a;
+  --border-card-on: #3a3a40;
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8e8e93;
+  --text-off: #6e6e73;
+  --text-black: #0a0a0c;
+
+  --font-sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+}
+
+html[data-theme="album"] {
+  --bg-main: transparent;
+  --bg-sidebar: rgba(14, 14, 18, 0.56);
+  --bg-input: rgba(255, 255, 255, 0.08);
+  --bg-card: rgba(28, 28, 34, 0.54);
+  --bg-card-on: rgba(46, 46, 56, 0.68);
+  --bg-pill-active: rgba(255, 255, 255, 0.14);
+  --bg-art-idle: rgba(255, 255, 255, 0.12);
+  --bg-circle-off: rgba(255, 255, 255, 0.14);
+  --bg-circle-on: #ffffff;
+
+  --border-window: rgba(255, 255, 255, 0.12);
+  --border-sidebar: rgba(255, 255, 255, 0.09);
+  --border-card: rgba(255, 255, 255, 0.10);
+  --border-card-on: rgba(255, 255, 255, 0.24);
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --text-off: #8e8e93;
+  --text-black: #0a0a0c;
+}
+
+html[data-theme="white"] {
+  --bg-main: #f5f5f7;
+  --bg-sidebar: #ffffff;
+  --bg-input: #f2f2f5;
+  --bg-card: #ffffff;
+  --bg-card-on: #f0f0f5;
+  --bg-pill-active: #ebebef;
+  --bg-art-idle: #e5e5ea;
+  --bg-circle-off: #e5e5ea;
+  --bg-circle-on: #111113;
+
+  --border-window: #dcdce2;
+  --border-sidebar: #e5e5ea;
+  --border-card: #e5e5ea;
+  --border-card-on: #c7c7d1;
+
+  --text-primary: #111113;
+  --text-secondary: #3a3a3c;
+  --text-muted: #6e6e73;
+  --text-off: #8e8e93;
+  --text-black: #ffffff;
+}
+
+html[data-theme="glass"] {
+  --bg-main: rgba(16, 18, 26, 0.34);
+  --bg-sidebar: rgba(10, 12, 18, 0.48);
+  --bg-input: rgba(255, 255, 255, 0.09);
+  --bg-card: rgba(255, 255, 255, 0.08);
+  --bg-card-on: rgba(255, 255, 255, 0.14);
+  --bg-pill-active: rgba(255, 255, 255, 0.15);
+  --bg-art-idle: rgba(255, 255, 255, 0.12);
+  --bg-circle-off: rgba(255, 255, 255, 0.15);
+  --bg-circle-on: #ffffff;
+
+  --border-window: rgba(255, 255, 255, 0.18);
+  --border-sidebar: rgba(255, 255, 255, 0.10);
+  --border-card: rgba(255, 255, 255, 0.12);
+  --border-card-on: rgba(255, 255, 255, 0.28);
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --text-off: #8e8e93;
+  --text-black: #0a0a0c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+  background: transparent;
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+  outline: none;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+}

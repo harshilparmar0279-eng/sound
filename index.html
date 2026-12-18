@@ -1,0 +1,2896 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Music Companion</title>
+    <link rel="stylesheet" href="/src/styles/theme.css" />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/lyrics-engine.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="app-theme-backdrop" id="appThemeBackdrop" aria-hidden="true">
+        <div class="app-theme-album-img" id="appThemeAlbumImg"></div>
+        <div class="app-theme-scrim"></div>
+      </div>
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar">
+        <div class="sidebar-drag-strip" data-tauri-drag-region></div>
+
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            id="sidebarSearch"
+            class="search-input"
+            type="text"
+            placeholder="Search"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search navigation"
+          />
+        </div>
+
+        <nav class="sidebar-nav" id="sidebarMainNav" aria-label="Primary navigation">
+          <!-- 1. Now Playing -->
+          <button class="nav-item active" data-tab="now-playing" data-label="Now Playing" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </span>
+              <span class="nav-label">Now Playing</span>
+            </span>
+          </button>
+
+          <!-- 2. Island -->
+          <button class="nav-item" data-tab="island" data-label="Island" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="8" width="18" height="8" rx="4" />
+                </svg>
+              </span>
+              <span class="nav-label">Island</span>
+            </span>
+            <span class="nav-item-right">
+              <span class="nav-status-off" data-status-for="island">Off</span>
+            </span>
+          </button>
+
+          <!-- 3. Lock Screen -->
+          <button class="nav-item" data-tab="lock-screen" data-label="Lock Screen" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              </span>
+              <span class="nav-label">Lock Screen</span>
+            </span>
+            <span class="nav-item-right">
+              <span class="nav-status-off" data-status-for="lock_screen">Off</span>
+            </span>
+          </button>
+
+          <!-- 4. Desktop -->
+          <button class="nav-item" data-tab="desktop" data-label="Desktop" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
+              </span>
+              <span class="nav-label">Desktop</span>
+            </span>
+            <span class="nav-item-right">
+              <span class="nav-status-off" data-status-for="desktop">Off</span>
+            </span>
+          </button>
+
+          <!-- 5. Lyrics -->
+          <button class="nav-item" data-tab="lyrics" data-label="Lyrics" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
+                  <path d="M8 9h8" />
+                  <path d="M8 13h5" />
+                </svg>
+              </span>
+              <span class="nav-label">Lyrics</span>
+            </span>
+          </button>
+
+          <!-- 6. Sound -->
+          <button class="nav-item" data-tab="sound" data-label="Sound" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="6" y1="4" x2="6" y2="20" />
+                  <line x1="12" y1="4" x2="12" y2="20" />
+                  <line x1="18" y1="4" x2="18" y2="20" />
+                  <circle cx="6" cy="9" r="2" fill="currentColor" />
+                  <circle cx="12" cy="15" r="2" fill="currentColor" />
+                  <circle cx="18" cy="10" r="2" fill="currentColor" />
+                </svg>
+              </span>
+              <span class="nav-label">Sound</span>
+            </span>
+          </button>
+
+          <!-- 7. Beat Glow -->
+          <button class="nav-item" data-tab="beat-glow" data-label="Beat Glow" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="4" y1="10" x2="4" y2="14" />
+                  <line x1="8" y1="6" x2="8" y2="18" />
+                  <line x1="12" y1="4" x2="12" y2="20" />
+                  <line x1="16" y1="7" x2="16" y2="17" />
+                  <line x1="20" y1="10" x2="20" y2="14" />
+                </svg>
+              </span>
+              <span class="nav-label">Beat Glow</span>
+            </span>
+            <span class="nav-item-right">
+              <span class="nav-status-off" data-status-for="beat_glow">Off</span>
+            </span>
+          </button>
+
+          <!-- 8. Keys -->
+          <button class="nav-item" data-tab="keys" data-label="Keys" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+                </svg>
+              </span>
+              <span class="nav-label">Keys</span>
+            </span>
+            <span class="nav-item-right">
+              <span class="nav-status-off" data-status-for="keys">Off</span>
+            </span>
+          </button>
+
+          <!-- 9. Widgets -->
+          <button class="nav-item" data-tab="widgets" data-label="Widgets" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                </svg>
+              </span>
+              <span class="nav-label">Widgets</span>
+            </span>
+          </button>
+
+          <!-- 10. Windows Customization -->
+          <button class="nav-item" data-tab="windows-customization" data-label="Windows Customization" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
+                  <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+                </svg>
+              </span>
+              <span class="nav-label">Windows Customization</span>
+            </span>
+          </button>
+
+          <div id="sidebarEmpty" class="sidebar-empty">No matching items</div>
+        </nav>
+
+        <!-- BOTTOM PINNED SECTION -->
+        <div class="sidebar-bottom" id="sidebarBottomNav">
+          <!-- 11. Wallpapers -->
+          <button class="nav-item" data-tab="wallpapers" data-label="Wallpapers" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                  <circle cx="8.5" cy="9.5" r="1.5" />
+                  <path d="m21 15-4.5-4.5L7 20" />
+                </svg>
+              </span>
+              <span class="nav-label">Wallpapers</span>
+            </span>
+            <span class="nav-item-right">
+              <span class="nav-badge-new">NEW</span>
+              <span class="nav-arrow" aria-hidden="true">↗</span>
+            </span>
+          </button>
+
+          <!-- 12. General -->
+          <button class="nav-item" data-tab="general" data-label="General" type="button">
+            <span class="nav-item-left">
+              <span class="nav-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.01 1.41 1.09H21a2 2 0 1 1 0 4h-.09c-.64.08-1.15.49-1.41 1.09Z" />
+                </svg>
+              </span>
+              <span class="nav-label">General</span>
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT AREA -->
+      <main class="main-area">
+        <header class="main-header">
+          <div class="header-left" data-tauri-drag-region>
+            <span class="header-icon" id="headerIcon" data-tauri-drag-region>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+            </span>
+            <h1 class="header-title" id="headerTitle" data-tauri-drag-region>Now Playing</h1>
+          </div>
+
+          <div class="window-controls">
+            <button class="win-btn" id="btnMinimize" title="Minimize" aria-label="Minimize window" type="button">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3">
+                <line x1="2" y1="6" x2="10" y2="6" />
+              </svg>
+            </button>
+            <button class="win-btn" id="btnMaximize" title="Maximize" aria-label="Maximize or restore window" type="button">
+              <svg id="iconMaximize" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2">
+                <rect x="2.2" y="2.2" width="7.6" height="7.6" rx="0.8" />
+              </svg>
+            </button>
+            <button class="win-btn win-btn-close" id="btnClose" title="Close" aria-label="Close window" type="button">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round">
+                <line x1="2.5" y1="2.5" x2="9.5" y2="9.5" />
+                <line x1="9.5" y1="2.5" x2="2.5" y2="9.5" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="page-container">
+          <!-- NOW PLAYING PAGE -->
+          <section class="page-view active" id="page-now-playing">
+            <!-- A. TOP MEDIA CARD -->
+            <div class="media-card" id="mediaCard">
+              <div class="media-artwork-wrap" id="mediaArtworkWrap">
+                <div class="media-artwork-placeholder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13" />
+                    <circle cx="6" cy="18" r="3" />
+                    <circle cx="18" cy="16" r="3" />
+                  </svg>
+                </div>
+                <img class="media-artwork-img" id="mediaArtworkImg" alt="Album artwork" />
+              </div>
+
+              <div class="media-info-area">
+                <!-- Idle State -->
+                <div class="media-idle-view">
+                  <div class="media-idle-title">Not Playing</div>
+                  <div class="media-idle-subtitle">Play something in Spotify or any player</div>
+                </div>
+
+                <!-- Active / Playing State -->
+                <div class="media-active-view">
+                  <div class="media-top-row">
+                    <div class="media-meta">
+                      <div class="media-title" id="mediaTitle">Song Title</div>
+                      <div class="media-artist" id="mediaArtist">Artist Name</div>
+                    </div>
+
+                    <div class="media-controls">
+                      <button class="media-ctrl-btn" id="btnPrev" title="Previous" aria-label="Previous track" type="button">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
+                        </svg>
+                      </button>
+                      <button class="media-ctrl-btn primary" id="btnPlayPause" title="Play / Pause" aria-label="Play or pause" type="button">
+                        <svg id="iconPlayPause" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </button>
+                      <button class="media-ctrl-btn" id="btnNext" title="Next" aria-label="Next track" type="button">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M16 6h2v12h-2zm-10 12 8.5-6L6 6z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="media-progress-row">
+                    <div class="media-progress-track">
+                      <div class="media-progress-fill" id="mediaProgressFill"></div>
+                    </div>
+                    <span class="media-time" id="mediaTime">0:00 / 0:00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- B. 2x2 QUICK TOGGLE CARDS GRID -->
+            <div class="toggles-grid">
+              <!-- 1. Lock Screen -->
+              <button class="toggle-card" id="card-lock_screen" data-toggle="lock_screen" type="button">
+                <span class="toggle-circle">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="11" width="14" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <span class="toggle-text">
+                  <span class="toggle-title">Lock Screen</span>
+                  <span class="toggle-subtitle">Vinyl and player</span>
+                </span>
+              </button>
+
+              <!-- 2. Beat Glow -->
+              <button class="toggle-card" id="card-beat_glow" data-toggle="beat_glow" type="button">
+                <span class="toggle-circle">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <line x1="4" y1="10" x2="4" y2="14" />
+                    <line x1="8" y1="6" x2="8" y2="18" />
+                    <line x1="12" y1="4" x2="12" y2="20" />
+                    <line x1="16" y1="7" x2="16" y2="17" />
+                    <line x1="20" y1="10" x2="20" y2="14" />
+                  </svg>
+                </span>
+                <span class="toggle-text">
+                  <span class="toggle-title">Beat Glow</span>
+                  <span class="toggle-subtitle">Screen edges</span>
+                </span>
+              </button>
+
+              <!-- 3. Notch Island -->
+              <button class="toggle-card" id="card-island" data-toggle="island" type="button">
+                <span class="toggle-circle">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="8" width="18" height="8" rx="4" />
+                  </svg>
+                </span>
+                <span class="toggle-text">
+                  <span class="toggle-title">Notch Island</span>
+                  <span class="toggle-subtitle">Compact</span>
+                </span>
+              </button>
+
+              <!-- 4. Desktop -->
+              <button class="toggle-card" id="card-desktop" data-toggle="desktop" type="button">
+                <span class="toggle-circle">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                </span>
+                <span class="toggle-text">
+                  <span class="toggle-title">Desktop</span>
+                  <span class="toggle-subtitle" id="npDesktopSubtitle">Turntable</span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <!-- ISLAND SETTINGS PAGE -->
+          <section class="page-view" id="page-island">
+            <div class="settings-stack">
+              <!-- A. TOP MASTER TOGGLE CARD -->
+              <div class="settings-card" id="keysMasterCard">
+                <div class="settings-row">
+                  <div class="settings-row-left">
+                    <div class="master-island-icon" id="islandMasterIcon">
+                      <svg viewBox="0 0 24 24" fill="currentColor">
+                        <rect x="3" y="8.5" width="18" height="7" rx="3.5" />
+                      </svg>
+                    </div>
+                    <div class="settings-text">
+                      <span class="settings-title">Notch Island</span>
+                      <span class="settings-subtitle">The music, the weather and more around the notch</span>
+                    </div>
+                  </div>
+                  <button class="ios-switch" id="islandMasterSwitch" role="switch" aria-checked="false" aria-label="Toggle Notch Island" type="button">
+                    <span class="ios-switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- B. SECTION: STYLE -->
+              <div class="settings-group">
+                <div class="settings-section-label">STYLE</div>
+                <div class="settings-card">
+                  <!-- 1. Island Style -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="16" rx="3" />
+                          <path d="M8 4h8v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V4Z" fill="currentColor" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Island Style</span>
+                        <span class="settings-subtitle">The notch grows into the player</span>
+                      </div>
+                    </div>
+                    <div class="seg-control" data-seg-key="island_style">
+                      <button class="seg-btn" data-seg-val="macos" type="button">macOS</button>
+                      <button class="seg-btn" data-seg-val="windows" type="button">Windows</button>
+                    </div>
+                  </div>
+
+                  <!-- 2. Size -->
+                  <div class="settings-row col">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="5" width="18" height="14" rx="3" />
+                          <path d="M9 12h6" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Size</span>
+                      </div>
+                    </div>
+
+                    <div class="option-cards-grid">
+                      <button class="option-card" data-card-key="island_size" data-card-val="compact" type="button">
+                        <span class="option-card-check">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 36 22" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <rect x="7" y="4" width="22" height="14" rx="5" />
+                            <circle cx="13" cy="11" r="2.2" fill="currentColor" stroke="none" />
+                            <line x1="19" y1="8.5" x2="19" y2="13.5" stroke-linecap="round" />
+                            <line x1="22.5" y1="7" x2="22.5" y2="15" stroke-linecap="round" />
+                          </svg>
+                        </span>
+                        <span class="option-card-label">Compact</span>
+                      </button>
+
+                      <button class="option-card" data-card-key="island_size" data-card-val="big" type="button">
+                        <span class="option-card-check">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <rect x="2" y="3" width="36" height="18" rx="6" />
+                            <line x1="14" y1="7" x2="14" y2="17" stroke-opacity="0.5" />
+                            <line x1="26" y1="7" x2="26" y2="17" stroke-opacity="0.5" />
+                          </svg>
+                        </span>
+                        <span class="option-card-label">Big</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 3. Scale (Compact only) -->
+                  <div class="settings-row col" id="islandScaleRow">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 3 21 3 21 9" />
+                            <polyline points="9 21 3 21 3 15" />
+                            <line x1="21" y1="3" x2="14" y2="10" />
+                            <line x1="3" y1="21" x2="10" y2="14" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Scale</span>
+                        </div>
+                      </div>
+                      <span class="slider-value-text" id="islandScaleText">100%</span>
+                    </div>
+
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="islandScaleSlider" type="range" min="75" max="135" step="1" value="100" aria-label="Island scale" />
+                      <div class="slider-ends">
+                        <span>Smaller</span>
+                        <span>Larger</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 4. Open -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="m4 4 7 16 2.5-6.5L20 11 4 4Z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Open</span>
+                        <span class="settings-subtitle">Click the island to open it</span>
+                      </div>
+                    </div>
+                    <div class="seg-control" data-seg-key="island_open_mode">
+                      <button class="seg-btn" data-seg-val="click" type="button">On Click</button>
+                      <button class="seg-btn" data-seg-val="hover" type="button">On Hover</button>
+                    </div>
+                  </div>
+
+                  <!-- Conditional Sub-row: Hover Speed -->
+                  <div class="settings-row" id="islandHoverSpeedRow">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Instantly</span>
+                        <span class="settings-subtitle">Open immediately when hovered without delay</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="island_hover_instant" role="switch" aria-checked="true" aria-label="Open on hover instantly" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- C. SECTION: GLASS -->
+              <div class="settings-group">
+                <div class="settings-section-label">GLASS</div>
+                <div class="settings-card">
+                  <!-- 1. Look -->
+                  <div class="settings-row col">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Look</span>
+                      </div>
+                    </div>
+
+                    <div class="option-cards-grid">
+                      <button class="option-card" data-card-key="island_look" data-card-val="black" type="button">
+                        <span class="option-card-check">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 36 20">
+                            <rect x="4" y="4" width="28" height="12" rx="6" fill="#000000" stroke="#3f3f46" stroke-width="1.4" />
+                          </svg>
+                        </span>
+                        <span class="option-card-label">Black</span>
+                      </button>
+
+                      <button class="option-card" data-card-key="island_look" data-card-val="glass" title="See-through, bent at the edge" type="button">
+                        <span class="option-card-check">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 36 20">
+                            <rect x="4" y="4" width="28" height="12" rx="6" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" />
+                          </svg>
+                        </span>
+                        <span class="option-card-label">Glass</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 2. Glass Opacity Slider (Glass only) -->
+                  <div class="settings-row col" id="islandGlassOpacityRow">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Glass</span>
+                        </div>
+                      </div>
+                      <span class="slider-value-text" id="islandGlassText">Lightly tinted</span>
+                    </div>
+
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="islandGlassSlider" type="range" min="0" max="100" step="1" value="35" aria-label="Glass tint opacity" />
+                      <div class="slider-ends">
+                        <span>Clear</span>
+                        <span>Dark</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- D. SECTION: SHAPE -->
+              <div class="settings-group">
+                <div class="settings-section-label">SHAPE</div>
+                <div class="settings-card">
+                  <div class="shape-cards-grid">
+                    <button class="shape-card" data-shape-val="classic" type="button">
+                      <div class="shape-preview">
+                        <div class="shape-notch-mock classic">
+                          <span class="mock-dot"></span>
+                          <span class="mock-wave"><span></span><span></span><span></span></span>
+                        </div>
+                      </div>
+                      <div class="shape-meta">
+                        <span class="shape-title">Classic</span>
+                        <span class="shape-subtitle">Round the notch, from the top edge</span>
+                      </div>
+                    </button>
+
+                    <button class="shape-card" data-shape-val="floating" type="button">
+                      <div class="shape-preview">
+                        <div class="shape-notch-mock floating">
+                          <span class="mock-dot"></span>
+                          <span class="mock-wave"><span></span><span></span><span></span></span>
+                        </div>
+                      </div>
+                      <div class="shape-meta">
+                        <span class="shape-title">Floating</span>
+                        <span class="shape-subtitle">An oval just under the top, like on iPhone</span>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- E. SECTION: PAGES -->
+              <div class="settings-group">
+                <div class="settings-section-label">PAGES</div>
+                <div class="settings-card">
+                  <!-- 1. Weather -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M17.66 6.34l1.41-1.41" />
+                          <circle cx="12" cy="10" r="3.5" />
+                          <path d="M17.5 21H7a4 4 0 0 1-.5-7.97 5.5 5.5 0 0 1 10.68 1.47A3.25 3.25 0 0 1 17.5 21Z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Weather</span>
+                        <span class="settings-subtitle">Now and the next six hours</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="page_weather" role="switch" aria-checked="true" aria-label="Weather page" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 2. Place -->
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+                            <circle cx="12" cy="11" r="2.2" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Place</span>
+                        </div>
+                      </div>
+                      <button class="place-link-btn" id="weatherPlaceBtn" type="button">Current Location</button>
+                    </div>
+                    <div class="place-editor" id="weatherPlaceEditor">
+                      <input class="place-input" id="weatherPlaceInput" type="text" placeholder="Enter city (e.g. London, Tokyo)" />
+                      <button class="place-action-btn" id="weatherPlaceSave" type="button">Save</button>
+                      <button class="place-action-btn secondary" id="weatherPlaceAuto" type="button">Auto</button>
+                    </div>
+                  </div>
+
+                  <!-- 3. When Nothing Plays -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <line x1="10" y1="9" x2="10" y2="15" />
+                          <line x1="14" y1="9" x2="14" y2="15" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">When Nothing Plays</span>
+                        <span class="settings-subtitle">The temperature beside the notch</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="when_nothing_plays" role="switch" aria-checked="true" aria-label="Show temperature when nothing plays" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 4. Timer -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <line x1="10" y1="2" x2="14" y2="2" />
+                          <line x1="12" y1="14" x2="15" y2="11" />
+                          <circle cx="12" cy="14" r="8" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Timer</span>
+                        <span class="settings-subtitle">Roll the wheels, then start</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="page_timer" role="switch" aria-checked="true" aria-label="Timer page" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 5. Notes -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2Z" />
+                          <path d="M14 21v-5a2 2 0 0 1 2-2h5" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Notes</span>
+                        <span class="settings-subtitle">A note to yourself, kept on this PC</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="page_notes" role="switch" aria-checked="true" aria-label="Notes page" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  Open the island and scroll sideways (two fingers on a touchpad, or Shift and the mouse wheel): past your music come these.
+                </p>
+              </div>
+
+              <!-- F. SECTION: VIDEOS -->
+              <div class="settings-group">
+                <div class="settings-section-label">VIDEOS</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="5" width="18" height="14" rx="3" />
+                          <polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Videos in the Browser</span>
+                        <span class="settings-subtitle">YouTube and the rest, in Chrome, Edge or Firefox</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="videos_in_browser" role="switch" aria-checked="true" aria-label="Videos in the browser" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  A video playing in your browser shows in the island like a song: its picture, the site, 15 seconds back or on. Paused, it steps away.
+                </p>
+              </div>
+
+              <!-- G. SECTION: MOMENTS -->
+              <div class="settings-group">
+                <div class="settings-section-label">MOMENTS</div>
+                <div class="settings-card">
+                  <!-- 1. Volume & Brightness -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Volume &amp; Brightness</span>
+                        <span class="settings-subtitle">Each change as a level</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="moment_volume_brightness" role="switch" aria-checked="true" aria-label="Volume and brightness moments" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 2. Charging -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Charging</span>
+                        <span class="settings-subtitle">The battery filling up</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="moment_charging" role="switch" aria-checked="true" aria-label="Charging moment" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  The island shows these for a moment, then gets out of the way.
+                </p>
+              </div>
+
+              <!-- H. SECTION: NOTIFICATIONS -->
+              <div class="settings-group">
+                <div class="settings-section-label">NOTIFICATIONS</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Notifications</span>
+                        <span class="settings-subtitle">Which app it's from and who sent it, for a moment, when Windows shows its banner</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="notifications_enabled" role="switch" aria-checked="false" aria-label="Notifications in island" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  Click one to open its app. Windows' own banner still shows unless you turn it off for that app in Windows' Settings &gt; System &gt; Notifications.
+                </p>
+              </div>
+
+              <!-- I. SECTION: SCREEN -->
+              <div class="settings-group">
+                <div class="settings-section-label">SCREEN</div>
+                <div class="settings-card">
+                  <!-- 1. Island On -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="2" y="3" width="20" height="14" rx="2" />
+                          <line x1="8" y1="21" x2="16" y2="21" />
+                          <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Island On</span>
+                      </div>
+                    </div>
+                    <div class="seg-control" data-seg-key="island_screen_mode">
+                      <button class="seg-btn" data-seg-val="main" type="button">Main Display</button>
+                      <button class="seg-btn" data-seg-val="mouse" type="button">With the Mouse</button>
+                    </div>
+                  </div>
+
+                  <!-- 2. Away in Full Screen -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="15 3 21 3 21 9" />
+                          <polyline points="9 21 3 21 3 15" />
+                          <polyline points="21 15 21 21 15 21" />
+                          <polyline points="3 9 3 3 9 3" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Away in Full Screen</span>
+                        <span class="settings-subtitle">Out of the way of games and full-screen videos</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-switch-key="away_in_fullscreen" role="switch" aria-checked="true" aria-label="Hide away in full screen" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- LOCK SCREEN SETTINGS PAGE -->
+          <section class="page-view" id="page-lock-screen">
+            <div class="settings-stack">
+              <!-- A. TOP MASTER TOGGLE CARD -->
+              <div class="settings-card" id="keysMasterCard">
+                <div class="settings-row">
+                  <div class="settings-row-left">
+                    <div class="master-island-icon" id="lsMasterIcon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                      </svg>
+                    </div>
+                    <div class="settings-text">
+                      <span class="settings-title">Record and Player</span>
+                      <span class="settings-subtitle">Your music over the whole screen</span>
+                    </div>
+                  </div>
+                  <div class="inline-controls-group">
+                    <button class="action-pill-btn" id="lsPreviewBtn" type="button">Preview</button>
+                    <button class="ios-switch" id="lsMasterSwitch" role="switch" aria-checked="false" aria-label="Toggle Record and Player" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- B. SECTION: BACKGROUND -->
+              <div class="settings-group">
+                <div class="settings-section-label">BACKGROUND</div>
+                <div class="settings-card">
+                  <!-- 1. LIVE MINIATURE PREVIEW -->
+                  <div class="ls-preview-wrap">
+                    <div class="ls-mini-stage" id="lsBgMiniStage">
+                      <div class="ls-mini-bg"></div>
+                      <canvas class="ls-mini-canvas" id="lsBgMiniCanvas" width="280" height="145"></canvas>
+                      <div class="ls-mini-scrim"></div>
+                      <div class="ls-mini-clock" id="lsBgMiniClock">
+                        <div class="ls-mini-date" id="lsBgMiniDate">Thu 17 Dec</div>
+                        <div class="ls-mini-time" id="lsBgMiniTime">5:36</div>
+                      </div>
+                      <div class="ls-mini-vinyl-peek"></div>
+                    </div>
+                  </div>
+
+                  <!-- 2. Source (4 cards) -->
+                  <div class="settings-row col">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                          <circle cx="8.5" cy="9.5" r="1.5" />
+                          <path d="m21 15-4.5-4.5L7 20" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Source</span>
+                      </div>
+                    </div>
+
+                    <div class="option-cards-grid-4">
+                      <button class="option-card" data-ls-card="ls_bg_source" data-ls-val="cover" type="button">
+                        <span class="option-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg></span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+                        </span>
+                        <span class="option-card-label">Cover</span>
+                      </button>
+
+                      <button class="option-card" data-ls-card="ls_bg_source" data-ls-val="desktop" type="button">
+                        <span class="option-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg></span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+                        </span>
+                        <span class="option-card-label">Desktop</span>
+                      </button>
+
+                      <button class="option-card" data-ls-card="ls_bg_source" data-ls-val="picture" type="button">
+                        <span class="option-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg></span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="m21 15-4.5-4.5L7 20" /></svg>
+                        </span>
+                        <span class="option-card-label">Picture</span>
+                      </button>
+
+                      <button class="option-card" data-ls-card="ls_bg_source" data-ls-val="live" type="button">
+                        <span class="option-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg></span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" /></svg>
+                        </span>
+                        <span class="option-card-label">Live</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 3. Blur -->
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Blur</span>
+                        </div>
+                      </div>
+                      <span class="slider-value-text" id="lsBlurText">100%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lsBlurSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Background blur" />
+                      <div class="slider-ends">
+                        <span>Sharp</span>
+                        <span>Soft</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 4a. Conditional Picture Sub-panel -->
+                  <div class="settings-row" id="lsPictureRow">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="m21 15-4.5-4.5L7 20" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Picture</span>
+                        <span class="settings-subtitle" id="lsPictureSubtitle">None chosen yet: your desktop wallpaper meanwhile</span>
+                      </div>
+                    </div>
+                    <div class="inline-controls-group">
+                      <button class="action-pill-btn" id="lsPickWallpaperBtn" type="button">Your Wallpapers...</button>
+                      <button class="action-pill-btn" id="lsOpenGalleryBtn" type="button">Choose in Gallery...</button>
+                    </div>
+                  </div>
+
+                  <!-- 4b. Conditional Live Scenes Sub-panel -->
+                  <div class="settings-row col" id="lsLiveRow">
+                    <div class="live-scenes-grid" id="lsLiveScenesGrid"></div>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  Behind the clock and the player: the cover, your wallpaper, a gallery picture, one of your own photos or videos, or a live scene. Your other displays show their own wallpaper, or the same picture or scene.
+                </p>
+              </div>
+
+              <!-- C. SECTION: CLOCK -->
+              <div class="settings-group">
+                <div class="settings-section-label">CLOCK</div>
+                <div class="settings-card">
+                  <!-- 1. LIVE CLOCK MINIATURE PREVIEW -->
+                  <div class="ls-preview-wrap">
+                    <div class="ls-mini-stage" id="lsClockMiniStage">
+                      <div class="ls-mini-bg"></div>
+                      <canvas class="ls-mini-canvas" id="lsClockMiniCanvas" width="280" height="145"></canvas>
+                      <div class="ls-mini-scrim"></div>
+                      <div class="ls-mini-clock" id="lsClockMiniClock">
+                        <div class="ls-mini-date" id="lsClockMiniDate">Thu 17 Dec</div>
+                        <div class="ls-mini-time" id="lsClockMiniTime">5:36</div>
+                      </div>
+                      <div class="ls-mini-vinyl-peek"></div>
+                    </div>
+                  </div>
+
+                  <!-- 2. Style -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Style</span>
+                        <span class="settings-subtitle">Lock Screen's own fonts, or one of the Clock widget's styles</span>
+                      </div>
+                    </div>
+                    <select class="dark-select" id="lsClockStyleSelect" aria-label="Clock font style">
+                      <option value="Mono">Mono</option>
+                      <option value="Light">Light</option>
+                      <option value="Classic">Classic</option>
+                      <option value="Rounded">Rounded</option>
+                      <option value="Bold">Bold</option>
+                      <option value="Editorial">Editorial</option>
+                    </select>
+                  </div>
+
+                  <!-- 3. Glass -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Glass</span>
+                        <span class="settings-subtitle">See-through figures with lit edges</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-ls-switch="ls_clock_glass" role="switch" aria-checked="false" aria-label="Clock glass figures" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 4. Size -->
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
+                        </span>
+                        <div class="settings-text"><span class="settings-title">Size</span></div>
+                      </div>
+                      <span class="slider-value-text" id="lsClockSizeText">100%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lsClockSizeSlider" type="range" min="50" max="160" step="1" value="100" aria-label="Clock size" />
+                      <div class="slider-ends"><span>Smaller</span><span>Larger</span></div>
+                    </div>
+                  </div>
+
+                  <!-- 5. Date -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Date</span>
+                        <span class="settings-subtitle">The day and date with the time</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-ls-switch="ls_clock_date" role="switch" aria-checked="true" aria-label="Show date" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 6. AM/PM -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">AM/PM</span>
+                        <span class="settings-subtitle">This style shows it only when On</span>
+                      </div>
+                    </div>
+                    <div class="seg-control" data-ls-seg="ls_clock_ampm">
+                      <button class="seg-btn" data-ls-seg-val="auto" type="button">Auto</button>
+                      <button class="seg-btn" data-ls-seg-val="on" type="button">On</button>
+                      <button class="seg-btn" data-ls-seg-val="off" type="button">Off</button>
+                    </div>
+                  </div>
+
+                  <!-- 7. Position -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Position</span>
+                        <span class="settings-subtitle">One of nine places, or Move... to put it anywhere</span>
+                      </div>
+                    </div>
+                    <div class="inline-controls-group">
+                      <select class="dark-select" id="lsClockPosSelect" aria-label="Clock position preset">
+                        <option value="top-left">Top Left</option>
+                        <option value="top-center">Top Center</option>
+                        <option value="top-right">Top Right</option>
+                        <option value="middle-left">Middle Left</option>
+                        <option value="center">Center</option>
+                        <option value="middle-right">Middle Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                        <option value="bottom-center">Bottom Center</option>
+                        <option value="bottom-right">Bottom Right</option>
+                      </select>
+                      <button class="action-pill-btn" id="lsClockMoveBtn" type="button">Move...</button>
+                    </div>
+                  </div>
+
+                  <!-- 8. Battery -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Battery</span>
+                        <span class="settings-subtitle">The PC's charge after the date</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-ls-switch="ls_clock_battery" role="switch" aria-checked="false" aria-label="Show battery percentage" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  Its style is also picked on Lock Screen itself, with the Aa button in its corner. The player follows the clock to its place and moves with its size.
+                </p>
+              </div>
+
+              <!-- D. SECTION: SOUNDS -->
+              <div class="settings-group">
+                <div class="settings-section-label">SOUNDS</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Lock Sound</span>
+                        <span class="settings-subtitle">A click as your PC locks, like a phone</span>
+                      </div>
+                    </div>
+                    <div class="inline-controls-group">
+                      <button class="sound-play-btn" id="lsPlayLockSound" title="Preview lock sound" type="button">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                      </button>
+                      <button class="ios-switch" data-ls-switch="ls_lock_sound" role="switch" aria-checked="true" aria-label="Lock sound" type="button">
+                        <span class="ios-switch-thumb"></span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.5-1.9" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Unlock Sound</span>
+                        <span class="settings-subtitle">Light clicks as it unlocks</span>
+                      </div>
+                    </div>
+                    <div class="inline-controls-group">
+                      <button class="sound-play-btn" id="lsPlayUnlockSound" title="Preview unlock sound" type="button">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                      </button>
+                      <button class="ios-switch" data-ls-switch="ls_unlock_sound" role="switch" aria-checked="true" aria-label="Unlock sound" type="button">
+                        <span class="ios-switch-thumb"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- E. SECTION: PLAYER -->
+              <div class="settings-group">
+                <div class="settings-section-label">PLAYER</div>
+                <div class="settings-card">
+                  <!-- 1. LIVE PLAYER MINIATURE PREVIEW -->
+                  <div class="ls-preview-wrap">
+                    <div class="ls-mini-stage" id="lsPlayerMiniStage">
+                      <div class="ls-mini-bg"></div>
+                      <canvas class="ls-mini-canvas" id="lsPlayerMiniCanvas" width="280" height="145"></canvas>
+                      <div class="ls-mini-scrim"></div>
+                      <div class="ls-mini-player-stack" id="lsMiniPlayerStack">
+                        <div class="ls-mini-disc" id="lsMiniDisc">
+                          <div class="ls-mini-disc-label"></div>
+                        </div>
+                        <div class="ls-mini-card glass-liquid" id="lsMiniCard">
+                          <div class="ls-mini-cover" id="lsMiniCover"></div>
+                          <div class="ls-mini-meta">
+                            <div class="ls-mini-title" id="lsMiniTitle">Midnight City</div>
+                            <div class="ls-mini-sub" id="lsMiniSub">M83</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 2. Record -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Record</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-ls-switch="ls_player_record" role="switch" aria-checked="true" aria-label="Show vinyl record" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 3. Glass (3 unlocked cards) -->
+                  <div class="settings-row col">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="3" /></svg>
+                      </span>
+                      <div class="settings-text"><span class="settings-title">Glass</span></div>
+                    </div>
+
+                    <div class="option-cards-grid-3">
+                      <button class="option-card" data-ls-card="ls_player_glass" data-ls-val="liquid" type="button">
+                        <span class="option-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg></span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 30 20"><rect x="3" y="3" width="24" height="14" rx="4" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.55)" stroke-width="1.4" /></svg>
+                        </span>
+                        <span class="option-card-label">Liquid</span>
+                      </button>
+
+                      <button class="option-card" data-ls-card="ls_player_glass" data-ls-val="frosted" type="button">
+                        <span class="option-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg></span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 30 20"><rect x="3" y="3" width="24" height="14" rx="4" fill="rgba(161,161,170,0.3)" stroke="rgba(255,255,255,0.35)" stroke-width="1.4" /></svg>
+                        </span>
+                        <span class="option-card-label">Frosted</span>
+                      </button>
+
+                      <button class="option-card" data-ls-card="ls_player_glass" data-ls-val="dark" type="button">
+                        <span class="option-card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg></span>
+                        <span class="option-card-icon">
+                          <svg viewBox="0 0 30 20"><rect x="3" y="3" width="24" height="14" rx="4" fill="#09090b" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" /></svg>
+                        </span>
+                        <span class="option-card-label">Dark</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 4. Opacity -->
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" /></svg>
+                        </span>
+                        <div class="settings-text"><span class="settings-title">Opacity</span></div>
+                      </div>
+                      <span class="slider-value-text" id="lsPlayerOpacityText">100%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lsPlayerOpacitySlider" type="range" min="0" max="100" step="1" value="100" aria-label="Player card opacity" />
+                      <div class="slider-ends"><span>No Card</span><span>Full Card</span></div>
+                    </div>
+                  </div>
+
+                  <!-- 5. Size -->
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
+                        </span>
+                        <div class="settings-text"><span class="settings-title">Size</span></div>
+                      </div>
+                      <span class="slider-value-text" id="lsPlayerSizeText">100%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lsPlayerSizeSlider" type="range" min="60" max="150" step="1" value="100" aria-label="Player size" />
+                      <div class="slider-ends"><span>Smaller</span><span>Larger</span></div>
+                    </div>
+                  </div>
+
+                  <!-- 6. Placement -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="12" y1="5" x2="12" y2="19" /><polyline points="19 12 12 19 5 12" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Placement</span>
+                        <span class="settings-subtitle">Under the clock, or over it when the clock is low</span>
+                      </div>
+                    </div>
+                    <div class="seg-control" data-ls-seg="ls_player_placement">
+                      <button class="seg-btn" data-ls-seg-val="with-clock" type="button">With Clock</button>
+                      <button class="seg-btn" data-ls-seg-val="bottom" type="button">Bottom</button>
+                      <button class="seg-btn" data-ls-seg-val="own-place" type="button">Own Place</button>
+                    </div>
+                  </div>
+
+                  <!-- 7. Position -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" /><circle cx="12" cy="11" r="2.2" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Position</span>
+                        <span class="settings-subtitle">Drag it anywhere on the screen</span>
+                      </div>
+                    </div>
+                    <button class="action-pill-btn" id="lsPlayerMoveBtn" type="button">Move...</button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  With no card, the cover, the song and the buttons sit on the picture with a soft shadow.
+                </p>
+              </div>
+
+              <!-- F. SECTION: TIPS -->
+              <div class="settings-group">
+                <div class="settings-section-label">TIPS</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="12" cy="12" r="3" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Click the cover</span>
+                        <span class="settings-subtitle">The album becomes the wallpaper</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /><path d="M8 9h8M8 13h5" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Click it again</span>
+                        <span class="settings-subtitle">The lyrics, line by line</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- G. SECTION: LOCK SCREEN -->
+              <div class="settings-group">
+                <div class="settings-section-label">LOCK SCREEN</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Lock Screen Shortcut</span>
+                        <span class="settings-subtitle">Click the shortcut to choose others.</span>
+                      </div>
+                    </div>
+                    <button class="hotkey-pill" id="lsShortcutPill" type="button">Ctrl+Alt+L</button>
+                  </div>
+
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Lock When Idle</span>
+                      </div>
+                    </div>
+                    <div class="seg-control" data-ls-seg="ls_idle_minutes">
+                      <button class="seg-btn" data-ls-seg-val="0" type="button">Off</button>
+                      <button class="seg-btn" data-ls-seg-val="5" type="button">5 min</button>
+                      <button class="seg-btn" data-ls-seg-val="10" type="button">10 min</button>
+                      <button class="seg-btn" data-ls-seg-val="15" type="button">15 min</button>
+                      <button class="seg-btn" data-ls-seg-val="30" type="button">30 min</button>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Windows Lock Screen</span>
+                        <span class="settings-subtitle">The blurred cover as its picture while music plays</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-ls-switch="ls_windows_lock_sync" role="switch" aria-checked="false" aria-label="Windows Lock Screen sync" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  Lock Screen covers your screen with your music. Space or a click switches the view; press twice, or Esc, to take it away. PrtScn and Win+Shift+S take a screenshot of it. It doesn't lock your PC: Windows' own lock is Win+L.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- DESKTOP SETTINGS PAGE -->
+          <section class="page-view" id="page-desktop">
+            <div class="settings-stack">
+              <!-- A. TOP MASTER TOGGLE CARD -->
+              <div class="settings-card" id="keysMasterCard">
+                <div class="settings-row">
+                  <div class="settings-row-left">
+                    <div class="master-island-icon" id="desktopMasterIcon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="2.5" />
+                      </svg>
+                    </div>
+                    <div class="settings-text">
+                      <span class="settings-title">Album on the Desktop</span>
+                      <span class="settings-subtitle">Drag the cover out of the open island to put it there</span>
+                    </div>
+                  </div>
+                  <button class="ios-switch" id="desktopMasterSwitch" role="switch" aria-checked="false" aria-label="Toggle Album on the Desktop" type="button">
+                    <span class="ios-switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- B. SECTION: STYLE -->
+              <div class="settings-group">
+                <div class="settings-section-label">STYLE</div>
+                <div class="settings-card">
+                  <div class="desktop-styles-row">
+                    <!-- 1. Turntable -->
+                    <button class="desktop-style-btn" data-desktop-style="turntable" type="button">
+                      <span class="desktop-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                          <circle cx="10.5" cy="12" r="4.5" />
+                          <circle cx="10.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                          <path d="M18 7v7l-2.5 2" />
+                        </svg>
+                      </span>
+                      <span class="desktop-style-label">Turntable</span>
+                    </button>
+
+                    <!-- 2. Sleeve -->
+                    <button class="desktop-style-btn" data-desktop-style="sleeve" type="button">
+                      <span class="desktop-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="5" width="13" height="14" rx="2" />
+                          <path d="M16 7.5a5.5 5.5 0 0 1 0 9" />
+                          <circle cx="17" cy="12" r="1.2" fill="currentColor" stroke="none" />
+                        </svg>
+                      </span>
+                      <span class="desktop-style-label">Sleeve</span>
+                    </button>
+
+                    <!-- 3. Aura -->
+                    <button class="desktop-style-btn" data-desktop-style="aura" type="button">
+                      <span class="desktop-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="m12 3 2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3Z" />
+                        </svg>
+                      </span>
+                      <span class="desktop-style-label">Aura</span>
+                    </button>
+
+                    <!-- 4. Lyrics -->
+                    <button class="desktop-style-btn" data-desktop-style="lyrics" type="button">
+                      <span class="desktop-style-badge">
+                        <span>AA</span>
+                      </span>
+                      <span class="desktop-style-label">Lyrics</span>
+                    </button>
+
+                    <!-- 5. Live -->
+                    <button class="desktop-style-btn" data-desktop-style="live" title="Scenes that dance to the music" type="button">
+                      <span class="desktop-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="5" width="18" height="14" rx="3" />
+                          <polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none" />
+                        </svg>
+                      </span>
+                      <span class="desktop-style-label">Live</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- C1. CONDITIONAL: MORE ON THE DESKTOP (Turntable, Sleeve, Aura, Lyrics) -->
+              <div class="settings-group" id="desktopMoreGroup">
+                <div class="settings-section-label">MORE ON THE DESKTOP</div>
+                <div class="settings-card">
+                  <button class="settings-nav-row" id="desktopNavWidgets" type="button">
+                    <span class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+                          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+                          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                        </svg>
+                      </span>
+                      <span class="settings-text">
+                        <span class="settings-title">Widgets</span>
+                        <span class="settings-subtitle">Clock, Player, Weather and more</span>
+                      </span>
+                    </span>
+                    <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+
+                  <button class="settings-nav-row" id="desktopNavWinCustom" type="button">
+                    <span class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
+                          <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+                        </svg>
+                      </span>
+                      <span class="settings-text">
+                        <span class="settings-title">Windows Customization</span>
+                        <span class="settings-subtitle">See-through taskbar and more</span>
+                      </span>
+                    </span>
+                    <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- C2. CONDITIONAL: LIVE WALLPAPER (Live only) -->
+              <div class="settings-group is-hidden" id="desktopLiveGroup">
+                <div class="settings-section-label">LIVE WALLPAPER</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                          <circle cx="8.5" cy="9.5" r="1.5" />
+                          <path d="m21 15-4.5-4.5L7 20" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Use as Wallpaper</span>
+                        <span class="settings-subtitle">The scene stays on your desktop even when nothing plays</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" id="desktopKeepIdleSwitch" role="switch" aria-checked="true" aria-label="Use Live scene as wallpaper when nothing plays" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <div class="settings-row col">
+                    <div class="live-scenes-grid" id="desktopLiveScenesGrid"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- LYRICS SETTINGS PAGE -->
+          <section class="page-view" id="page-lyrics">
+            <div class="settings-stack">
+              <!-- A. TOP LIVE ANIMATED PREVIEW BANNER -->
+              <div class="lyrics-preview-card" id="lyricsPreviewCard"></div>
+
+              <!-- B. SECTION: STYLE -->
+              <div class="settings-group">
+                <div class="settings-section-label">STYLE</div>
+                <div class="settings-card">
+                  <div class="lyrics-styles-row">
+                    <!-- 1. Lines -->
+                    <button class="lyrics-style-btn" data-lyrics-style="lines" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                          <line x1="4" y1="7" x2="20" y2="7" />
+                          <line x1="6" y1="12" x2="18" y2="12" />
+                          <line x1="4" y1="17" x2="20" y2="17" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Lines</span>
+                    </button>
+
+                    <!-- 2. Big Words -->
+                    <button class="lyrics-style-btn" data-lyrics-style="big-words" type="button">
+                      <span class="lyrics-style-badge">
+                        <span>AA</span>
+                      </span>
+                      <span class="lyrics-style-label">Big Words</span>
+                    </button>
+
+                    <!-- 3. Lens -->
+                    <button class="lyrics-style-btn" data-lyrics-style="lens" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="8" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Lens</span>
+                    </button>
+
+                    <!-- 4. Stars -->
+                    <button class="lyrics-style-btn" data-lyrics-style="stars" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+                          <circle cx="19" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Stars</span>
+                    </button>
+
+                    <!-- 5. Terminal -->
+                    <button class="lyrics-style-btn" data-lyrics-style="terminal" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="8 8 4 12 8 16" />
+                          <polyline points="16 8 20 12 16 16" />
+                          <line x1="13" y1="6" x2="11" y2="18" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Terminal</span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  Click the cover twice on the lock screen to open the lyrics.
+                </p>
+              </div>
+
+              <!-- C. SECTION: BACKGROUND -->
+              <div class="settings-group">
+                <div class="settings-section-label">BACKGROUND</div>
+                <div class="settings-card">
+                  <div class="lyrics-bg-wrap">
+                    <div class="lyrics-bg-pills" id="lyricsBgPills">
+                      <div class="lyrics-bg-col" data-lyrics-bg-col="black">
+                        <button class="lyrics-bg-pill" data-lyrics-bg="black" type="button">Black</button>
+                        <span class="lyrics-bg-caption">Plain black</span>
+                      </div>
+
+                      <div class="lyrics-bg-col" data-lyrics-bg-col="white">
+                        <button class="lyrics-bg-pill" data-lyrics-bg="white" type="button">White</button>
+                        <span class="lyrics-bg-caption">Plain white</span>
+                      </div>
+
+                      <div class="lyrics-bg-col" data-lyrics-bg-col="cover">
+                        <button class="lyrics-bg-pill" data-lyrics-bg="cover" type="button">Cover</button>
+                        <span class="lyrics-bg-caption">The album cover behind the words</span>
+                      </div>
+
+                      <div class="lyrics-bg-col" data-lyrics-bg-col="aura">
+                        <button class="lyrics-bg-pill" data-lyrics-bg="aura" type="button">Aura</button>
+                        <span class="lyrics-bg-caption">Only its colours, as a soft moving light</span>
+                      </div>
+
+                      <div class="lyrics-bg-col" data-lyrics-bg-col="live">
+                        <button class="lyrics-bg-pill" data-lyrics-bg="live" type="button">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" /></svg>
+                          <span>Live</span>
+                        </button>
+                        <span class="lyrics-bg-caption">Your chosen live scene behind the words</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- D. SECTION: TEXT COLOR -->
+              <div class="settings-group">
+                <div class="settings-section-label">TEXT COLOR</div>
+                <div class="settings-card">
+                  <div class="lyrics-colors-row" id="lyricsColorsRow"></div>
+                </div>
+              </div>
+
+              <!-- E. SECTION: MOVEMENT (CONDITIONAL PER STYLE) -->
+              <div class="settings-group is-hidden" id="lyricsMovementGroup">
+                <div class="settings-section-label">MOVEMENT</div>
+                <div class="settings-card">
+                  <!-- Slider 1: Scatter -->
+                  <div class="settings-row col" id="lyricsScatterRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Scatter</span>
+                      <span class="slider-hint-text">How far words stray from the middle</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsScatterSlider" type="range" min="0" max="100" step="1" value="40" aria-label="Scatter" />
+                    </div>
+                  </div>
+
+                  <!-- Slider 2: Tilt -->
+                  <div class="settings-row col" id="lyricsTiltRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Tilt</span>
+                      <span class="slider-hint-text">How much they lean</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsTiltSlider" type="range" min="0" max="100" step="1" value="35" aria-label="Tilt" />
+                    </div>
+                  </div>
+
+                  <!-- Slider 3: Glass (Lens only) -->
+                  <div class="settings-row col" id="lyricsGlassRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Glass</span>
+                      <span class="slider-hint-text">How much the lens bends the words</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsGlassSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Lens glass" />
+                    </div>
+                  </div>
+
+                  <!-- Reset to Default -->
+                  <div class="movement-reset-wrap" id="lyricsResetWrap">
+                    <button class="subtle-reset-btn" id="lyricsMovementReset" type="button">Reset to Default</button>
+                  </div>
+
+                  <!-- Pictures toggle (Big Words & Lens) -->
+                  <div class="settings-row" id="lyricsPicturesRow">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Pictures</span>
+                        <span class="settings-subtitle">Little icons beside the words</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-lyrics-switch="lyrics_pictures" role="switch" aria-checked="true" aria-label="Pictures beside words" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- F. SECTION: WHERE -->
+              <div class="settings-group">
+                <div class="settings-section-label">WHERE</div>
+                <div class="settings-card">
+                  <!-- 1. Open When Locked -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="5" y="11" width="14" height="10" rx="2" />
+                          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Open When Locked</span>
+                        <span class="settings-subtitle">Your PC locks straight into the words</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-lyrics-switch="lyrics_open_when_locked" role="switch" aria-checked="false" aria-label="Open straight into lyrics when locked" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 2. On the Desktop -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="2" y="3" width="20" height="14" rx="2" />
+                          <line x1="8" y1="21" x2="16" y2="21" />
+                          <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">On the Desktop</span>
+                        <span class="settings-subtitle">The words behind your windows while music plays</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-lyrics-switch="lyrics_on_desktop" role="switch" aria-checked="false" aria-label="Lyrics on the Desktop" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- 3. Keep Screen On -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="4" />
+                          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Keep Screen On</span>
+                        <span class="settings-subtitle">Your PC's screen won't dim while the music plays</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-lyrics-switch="lyrics_keep_screen_on" role="switch" aria-checked="true" aria-label="Keep screen on while music plays" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SOUND SETTINGS PAGE -->
+          <section class="page-view" id="page-sound">
+            <div class="settings-stack">
+              <!-- A. SECTION: OUTPUT -->
+              <div class="settings-group">
+                <div class="settings-section-label">OUTPUT</div>
+                <div class="settings-card">
+                  <div id="soundDevicesList"></div>
+
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                          </svg>
+                        </span>
+                        <span class="settings-title">Volume</span>
+                      </div>
+                      <span class="settings-value-badge" id="soundMasterVolValue">50%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="soundMasterVolSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Master Volume" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- B. SECTION: DISPLAY -->
+              <div class="settings-group">
+                <div class="settings-section-label">DISPLAY</div>
+                <div class="settings-card">
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="4" />
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Brightness</span>
+                          <span class="settings-subtitle is-hidden" id="soundBrightnessNote">Not supported by this monitor</span>
+                        </div>
+                      </div>
+                      <span class="settings-value-badge" id="soundBrightnessValue">100%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="soundBrightnessSlider" type="range" min="0" max="100" step="1" value="100" aria-label="Display Brightness" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- C. SECTION: APPS -->
+              <div class="settings-group">
+                <div class="settings-section-label">APPS</div>
+                <div class="settings-card" id="soundAppsList">
+                  <div class="sound-empty-apps">No active app audio sessions right now</div>
+                </div>
+                <p class="settings-caption">
+                  Each app's own volume. An app shows here while it has sound open.
+                </p>
+              </div>
+
+              <!-- D. SECTION: TRAY -->
+              <div class="settings-group">
+                <div class="settings-section-label">TRAY</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M9 18V5l12-2v13" />
+                          <circle cx="6" cy="18" r="3" />
+                          <circle cx="18" cy="16" r="3" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Mixer Icon in the Tray</span>
+                        <span class="settings-subtitle">The note beside the clock opens this mixer</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-sound-switch="sound_tray_icon" role="switch" aria-checked="true" aria-label="Mixer Icon in the Tray" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- E. SECTION: ON THE DESKTOP -->
+              <div class="settings-group">
+                <div class="settings-section-label">ON THE DESKTOP</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="4" y="4" width="14" height="10" rx="2.2" />
+                          <path d="M8 18h10a2 2 0 0 0 2-2V8" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Show on the Desktop</span>
+                        <span class="settings-subtitle">The volume sliders as a card above your icons</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-sound-switch="sound_desktop_show" role="switch" aria-checked="false" aria-label="Show Sound Card on the Desktop" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <div id="soundDesktopOptions">
+                    <!-- 1. Apps Shown -->
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="4" rx="1.2" />
+                            <rect x="3" y="10" width="18" height="4" rx="1.2" />
+                            <rect x="3" y="16" width="18" height="4" rx="1.2" />
+                          </svg>
+                        </span>
+                        <span class="settings-title">Apps Shown</span>
+                      </div>
+                      <div class="seg-control" data-sound-seg="sound_desktop_max_apps" data-seg-type="number">
+                        <button class="seg-btn" data-seg-val="3" type="button">Up to 3</button>
+                        <button class="seg-btn" data-seg-val="5" type="button">Up to 5</button>
+                        <button class="seg-btn" data-seg-val="8" type="button">Up to 8</button>
+                      </div>
+                    </div>
+
+                    <!-- 2. Style -->
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="5" width="18" height="14" rx="3" />
+                            <line x1="7" y1="9" x2="17" y2="9" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Style</span>
+                          <span class="settings-subtitle">The wallpaper behind it, softly blurred and bent at the edge, with a bright rim</span>
+                        </div>
+                      </div>
+                      <select class="settings-select" id="soundDesktopStyleSelect" aria-label="Sound Card Style">
+                        <option value="liquid">Liquid</option>
+                        <option value="frosted">Frosted</option>
+                        <option value="tinted">Tinted</option>
+                        <option value="solid">Solid</option>
+                        <option value="clear">Clear</option>
+                      </select>
+                    </div>
+
+                    <!-- 3. Tone -->
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Tone</span>
+                          <span class="settings-subtitle">Auto is light or dark by the wallpaper behind each card.</span>
+                        </div>
+                      </div>
+                      <div class="seg-control" data-sound-seg="sound_desktop_tone">
+                        <button class="seg-btn" data-seg-val="dark" type="button">Dark</button>
+                        <button class="seg-btn" data-seg-val="light" type="button">Light</button>
+                        <button class="seg-btn" data-seg-val="auto" type="button">Auto</button>
+                      </div>
+                    </div>
+
+                    <!-- 4. Accent -->
+                    <div class="settings-row col">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9" />
+                            <circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" />
+                            <circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" />
+                            <circle cx="9.5" cy="14" r="1.2" fill="currentColor" />
+                            <circle cx="15" cy="14" r="1.5" fill="currentColor" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Accent</span>
+                          <span class="settings-subtitle">Today's circle, the timer's ring and Tinted's color.</span>
+                        </div>
+                      </div>
+                      <div class="lyrics-colors-row" id="soundAccentSwatches"></div>
+                    </div>
+
+                    <!-- 5. Opacity -->
+                    <div class="settings-row col">
+                      <div class="settings-row-head">
+                        <div class="settings-row-left">
+                          <span class="settings-icon-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                            </svg>
+                          </span>
+                          <span class="settings-title">Opacity</span>
+                        </div>
+                        <span class="settings-value-badge" id="soundOpacityValue">26%</span>
+                      </div>
+                      <div class="slider-wrap">
+                        <input class="blue-range" id="soundOpacitySlider" type="range" min="0" max="100" step="1" value="26" aria-label="Sound Card Opacity" />
+                        <div class="slider-end-labels">
+                          <span>Clearer</span>
+                          <span>Deeper</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 6. Corners -->
+                    <div class="settings-row col">
+                      <div class="settings-row-head">
+                        <div class="settings-row-left">
+                          <span class="settings-icon-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M4 10V7a3 3 0 0 1 3-3h3" />
+                              <path d="M14 4h3a3 3 0 0 1 3 3v3" />
+                              <path d="M20 14v3a3 3 0 0 1-3 3h-3" />
+                              <path d="M10 20H7a3 3 0 0 1-3-3v-3" />
+                            </svg>
+                          </span>
+                          <span class="settings-title">Corners</span>
+                        </div>
+                        <span class="settings-value-badge" id="soundCornersValue">22</span>
+                      </div>
+                      <div class="slider-wrap">
+                        <input class="blue-range" id="soundCornersSlider" type="range" min="0" max="36" step="1" value="22" aria-label="Sound Card Corner Radius" />
+                        <div class="slider-end-labels">
+                          <span>Square</span>
+                          <span>Round</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 7. Font -->
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <span style="font-size:12px;font-weight:700;letter-spacing:-0.04em;">AA</span>
+                        </span>
+                        <span class="settings-title">Font</span>
+                      </div>
+                      <select class="settings-select" id="soundDesktopFontSelect" aria-label="Sound Card Font">
+                        <option value="Inter">Inter</option>
+                        <option value="System">System</option>
+                        <option value="Mono">Mono</option>
+                        <option value="Rounded">Rounded</option>
+                        <option value="Serif">Serif</option>
+                      </select>
+                    </div>
+
+                    <!-- 8. Text Color -->
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 7V4h16v3" />
+                            <path d="M9 20h6" />
+                            <path d="M12 4v16" />
+                          </svg>
+                        </span>
+                        <span class="settings-title">Text Color</span>
+                      </div>
+                      <div class="seg-control" data-sound-seg="sound_desktop_text_color">
+                        <button class="seg-btn" data-seg-val="auto" type="button">Auto</button>
+                        <button class="seg-btn" data-seg-val="white" type="button">White</button>
+                        <button class="seg-btn" data-seg-val="black" type="button">Black</button>
+                        <button class="seg-btn" data-seg-val="accent" type="button">Accent</button>
+                      </div>
+                    </div>
+
+                    <!-- 9. Size -->
+                    <div class="settings-row col">
+                      <div class="settings-row-head">
+                        <div class="settings-row-left">
+                          <span class="settings-icon-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="15 3 21 3 21 9" />
+                              <polyline points="9 21 3 21 3 15" />
+                              <line x1="21" y1="3" x2="14" y2="10" />
+                              <line x1="3" y1="21" x2="10" y2="14" />
+                            </svg>
+                          </span>
+                          <span class="settings-title">Size</span>
+                        </div>
+                        <span class="settings-value-badge" id="soundSizeValue">100%</span>
+                      </div>
+                      <div class="slider-wrap">
+                        <input class="blue-range" id="soundSizeSlider" type="range" min="70" max="140" step="1" value="100" aria-label="Sound Card Size" />
+                        <div class="slider-end-labels">
+                          <span>Smaller</span>
+                          <span>Larger</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 10. Position -->
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" />
+                            <circle cx="12" cy="10" r="2.5" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Position</span>
+                          <span class="settings-subtitle">Drag it anywhere on the screen</span>
+                        </div>
+                      </div>
+                      <button class="action-pill-btn" id="soundDesktopMoveBtn" type="button">Move...</button>
+                    </div>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  A card above your desktop icons with the volume of your speakers and of each app playing sound. Drag a slider, scroll over a row, or click a speaker to mute. It hides while a window covers the desktop.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- BEAT GLOW SETTINGS PAGE -->
+          <section class="page-view" id="page-beat-glow">
+            <div class="settings-stack">
+              <!-- A. TOP MASTER TOGGLE CARD -->
+              <div class="settings-card" id="keysMasterCard">
+                <div class="settings-row">
+                  <div class="settings-row-left">
+                    <div class="master-island-icon" id="beatGlowMasterIcon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <line x1="6" y1="8" x2="6" y2="16" />
+                        <line x1="12" y1="4" x2="12" y2="20" />
+                        <line x1="18" y1="9" x2="18" y2="15" />
+                      </svg>
+                    </div>
+                    <div class="settings-text">
+                      <span class="settings-title">Beat Glow</span>
+                      <span class="settings-subtitle">Light on your screen, flaring to the beat</span>
+                    </div>
+                  </div>
+                  <button class="ios-switch" id="beatGlowMasterSwitch" role="switch" aria-checked="false" aria-label="Toggle Beat Glow" type="button">
+                    <span class="ios-switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- B. SECTION: STYLE -->
+              <div class="settings-group">
+                <div class="settings-section-label">STYLE</div>
+                <div class="settings-card">
+                  <div class="settings-row col">
+                    <div class="bg-styles-grid">
+                      <button class="bg-style-card" data-bg-style="rim" type="button">
+                        <div class="bg-preview-screen rim">
+                          <span class="bg-mini-notch"></span>
+                        </div>
+                        <span class="bg-style-title">Rim</span>
+                        <span class="bg-style-sub">A line of light running round the screen</span>
+                      </button>
+
+                      <button class="bg-style-card" data-bg-style="edges" type="button">
+                        <div class="bg-preview-screen edges">
+                          <span class="bg-mini-notch"></span>
+                        </div>
+                        <span class="bg-style-title">Edges</span>
+                        <span class="bg-style-sub">Light along every edge</span>
+                      </button>
+
+                      <button class="bg-style-card" data-bg-style="corners" type="button">
+                        <div class="bg-preview-screen corners">
+                          <span class="bg-mini-notch"></span>
+                        </div>
+                        <span class="bg-style-title">Corners</span>
+                        <span class="bg-style-sub">Out of the four corners</span>
+                      </button>
+
+                      <button class="bg-style-card" data-bg-style="sides" type="button">
+                        <div class="bg-preview-screen sides">
+                          <span class="bg-mini-notch"></span>
+                        </div>
+                        <span class="bg-style-title">Sides</span>
+                        <span class="bg-style-sub">Smooth lines down both sides</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <p class="settings-caption">Pick one to see it flash on your screen.</p>
+              </div>
+
+              <!-- C. SECTION: LIGHT -->
+              <div class="settings-group">
+                <div class="settings-section-label">LIGHT</div>
+                <div class="settings-card">
+                  <!-- 1. Thickness -->
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Thickness</span>
+                      <span class="settings-value-badge" id="bgThicknessValue">50%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="bgThicknessSlider" type="range" min="10" max="100" step="1" value="50" aria-label="Beat Glow Thickness" />
+                    </div>
+                  </div>
+
+                  <!-- 2. Brightness -->
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Brightness</span>
+                      <span class="settings-value-badge" id="bgBrightnessValue">75%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="bgBrightnessSlider" type="range" min="10" max="100" step="1" value="75" aria-label="Beat Glow Brightness" />
+                    </div>
+                  </div>
+
+                  <!-- 3. Motion -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                        </svg>
+                      </span>
+                      <span class="settings-title">Motion</span>
+                    </div>
+                    <div class="seg-control" data-bg-seg="beat_glow_motion">
+                      <button class="seg-btn" data-seg-val="to_the_beat" type="button">To the Beat</button>
+                      <button class="seg-btn" data-seg-val="steady" type="button">Steady</button>
+                    </div>
+                  </div>
+
+                  <!-- 4. Colors -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" />
+                          <circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" />
+                          <circle cx="9.5" cy="14" r="1.2" fill="currentColor" />
+                          <circle cx="15" cy="14" r="1.5" fill="currentColor" />
+                        </svg>
+                      </span>
+                      <span class="settings-title">Colors</span>
+                    </div>
+                    <div class="seg-control" data-bg-seg="beat_glow_color_mode">
+                      <button class="seg-btn" data-seg-val="album" type="button">From the Album</button>
+                      <button class="seg-btn" data-seg-val="custom" type="button">My Own</button>
+                    </div>
+                  </div>
+
+                  <!-- Conditional First & Second Swatch Rows -->
+                  <div class="settings-row col is-hidden" id="bgCustomColor1Row">
+                    <div class="bg-swatch-row-wrap">
+                      <div class="bg-swatch-header"><span>First</span></div>
+                      <div class="lyrics-colors-row" id="bgColor1Swatches"></div>
+                    </div>
+                  </div>
+
+                  <div class="settings-row col is-hidden" id="bgCustomColor2Row">
+                    <div class="bg-swatch-row-wrap">
+                      <div class="bg-swatch-header"><span>Second</span></div>
+                      <div class="lyrics-colors-row" id="bgColor2Swatches"></div>
+                    </div>
+                  </div>
+
+                  <!-- 5. On the Lock Screen -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="5" y="11" width="14" height="10" rx="2" />
+                          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">On the Lock Screen</span>
+                        <span class="settings-subtitle">The light keeps going while your PC is locked</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" id="bgLockScreenSwitch" role="switch" aria-checked="true" aria-label="Show Beat Glow on Lock Screen" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+                <p class="settings-caption" id="bgMotionCaption">The light reacts to every beat</p>
+                <p class="settings-caption" style="margin-top: 2px;">
+                  It listens to what plays on this PC, only for its loudness. Nothing is recorded.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- GENERAL SETTINGS PAGE -->
+          <section class="page-view" id="page-general">
+            <div class="settings-stack">
+              <!-- A. TOP CENTERED LOGO ONLY (No Name / Version / Trial / Updates) -->
+              <div class="gen-logo-wrap">
+                <div class="gen-logo-badge" aria-label="App icon">
+                  <svg viewBox="0 0 36 22" fill="none">
+                    <rect x="3" y="4" width="30" height="14" rx="7" fill="#ffffff" />
+                    <circle cx="10.5" cy="11" r="2.7" fill="#0d0d10" />
+                    <rect x="16" y="9.5" width="11" height="3" rx="1.5" fill="#0d0d10" />
+                  </svg>
+                </div>
+              </div>
+
+              <!-- B. SECTION: LOOK -->
+              <div class="settings-group">
+                <div class="settings-section-label">LOOK</div>
+                <div class="settings-card">
+                  <div class="settings-row col">
+                    <div class="gen-looks-grid">
+                      <button class="gen-look-card" data-gen-look="album" type="button">
+                        <div class="gen-look-thumb album">
+                          <div class="gen-mini-side">
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                          </div>
+                          <div class="gen-mini-body">
+                            <span class="gen-mini-bar"></span>
+                            <span class="gen-mini-bar"></span>
+                          </div>
+                        </div>
+                        <span class="gen-look-label">Album</span>
+                      </button>
+
+                      <button class="gen-look-card" data-gen-look="black" type="button">
+                        <div class="gen-look-thumb black">
+                          <div class="gen-mini-side">
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                          </div>
+                          <div class="gen-mini-body">
+                            <span class="gen-mini-bar"></span>
+                            <span class="gen-mini-bar"></span>
+                          </div>
+                        </div>
+                        <span class="gen-look-label">Black</span>
+                      </button>
+
+                      <button class="gen-look-card" data-gen-look="white" type="button">
+                        <div class="gen-look-thumb white">
+                          <div class="gen-mini-side">
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                          </div>
+                          <div class="gen-mini-body">
+                            <span class="gen-mini-bar"></span>
+                            <span class="gen-mini-bar"></span>
+                          </div>
+                        </div>
+                        <span class="gen-look-label">White</span>
+                      </button>
+
+                      <button class="gen-look-card" data-gen-look="glass" type="button">
+                        <div class="gen-look-thumb glass">
+                          <div class="gen-mini-side">
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                            <span class="gen-mini-dot-row"></span>
+                          </div>
+                          <div class="gen-mini-body">
+                            <span class="gen-mini-bar"></span>
+                            <span class="gen-mini-bar"></span>
+                          </div>
+                        </div>
+                        <span class="gen-look-label">Glass</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <p class="settings-caption">How this window looks.</p>
+              </div>
+
+              <!-- C. SECTION: STARTUP -->
+              <div class="settings-group">
+                <div class="settings-section-label">STARTUP</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                          <line x1="12" y1="2" x2="12" y2="12" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Open at Login</span>
+                        <span class="settings-subtitle">Starts with Windows</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-gen-switch="open_at_login" role="switch" aria-checked="true" aria-label="Open at Login" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- D. SECTION: LOCK SCREEN -->
+              <div class="settings-group">
+                <div class="settings-section-label">LOCK SCREEN</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="2" y="4" width="20" height="13" rx="2.5" />
+                          <line x1="8" y1="21" x2="16" y2="21" />
+                          <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Screen Saver</span>
+                        <span class="settings-subtitle">Lock screen comes on when you're away</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-gen-switch="screen_saver_enabled" role="switch" aria-checked="false" aria-label="Screen Saver" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <div id="genScreenSaverSubs" class="is-hidden">
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="13" r="8" />
+                            <path d="M12 9v4l2.5 1.5" />
+                            <line x1="10" y1="2" x2="14" y2="2" />
+                          </svg>
+                        </span>
+                        <span class="settings-title">Start After</span>
+                      </div>
+                      <select class="settings-select" id="genScreenSaverMinutes" aria-label="Screen Saver Start After">
+                        <option value="1">1 min</option>
+                        <option value="5">5 min</option>
+                        <option value="10">10 min</option>
+                        <option value="15">15 min</option>
+                        <option value="30">30 min</option>
+                      </select>
+                    </div>
+
+                    <div class="settings-row">
+                      <div class="settings-row-left">
+                        <span class="settings-icon-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="11" width="14" height="10" rx="2" />
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                          </svg>
+                        </span>
+                        <div class="settings-text">
+                          <span class="settings-title">Ask for Password</span>
+                          <span class="settings-subtitle">Windows asks for your password when you're back</span>
+                        </div>
+                      </div>
+                      <button class="ios-switch" data-gen-switch="screen_saver_ask_password" role="switch" aria-checked="true" aria-label="Ask for Password" type="button">
+                        <span class="ios-switch-thumb"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <p class="settings-caption">
+                  Windows starts the Lock Screen and asks for your password itself.
+                </p>
+              </div>
+
+              <!-- E. SECTION: PERFORMANCE -->
+              <div class="settings-group">
+                <div class="settings-section-label">PERFORMANCE</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Effects</span>
+                        <span class="settings-subtitle" id="genPerfSub">Best</span>
+                      </div>
+                    </div>
+                    <div class="gen-perf-control">
+                      <input class="blue-range" id="genPerfSlider" type="range" min="0" max="2" step="1" value="0" aria-label="Performance Effects" />
+                      <div class="gen-perf-stops">
+                        <span>Best</span>
+                        <span>Balanced</span>
+                        <span>Light</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="settings-caption" id="genPerfCaption">
+                  Every animation as smooth as it gets.
+                </p>
+              </div>
+
+              <!-- F. SECTION: SOUND -->
+              <div class="settings-group">
+                <div class="settings-section-label">SOUND</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="2" y="6" width="20" height="12" rx="2" />
+                          <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Mixer Shortcut</span>
+                        <span class="settings-subtitle">Opens the mixer by the tray icon</span>
+                      </div>
+                    </div>
+                    <button class="gen-hotkey-pill" id="genMixerShortcutBtn" type="button">
+                      Win+Ctrl+Alt+M
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- G. SECTION: DISCORD -->
+              <div class="settings-group">
+                <div class="settings-section-label">DISCORD</div>
+                <div class="settings-card">
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M6 15.5c3 1.6 9 1.6 12 0l1.4-7.5c-1.7-1-3.5-1.3-4.9-.5h-5c-1.4-.8-3.2-.5-4.9.5L6 15.5Z" />
+                          <circle cx="9.5" cy="11.5" r="1" fill="currentColor" />
+                          <circle cx="14.5" cy="11.5" r="1" fill="currentColor" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Show What's Playing</span>
+                        <span class="settings-subtitle">Your Discord status names the song while Discord is open. Spotify shows its own when it's linked to Discord.</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-gen-switch="discord_rpc_enabled" role="switch" aria-checked="false" aria-label="Show What's Playing on Discord" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- H. SECTION: HELP -->
+              <div class="settings-group">
+                <div class="settings-section-label">HELP</div>
+                <div class="settings-card">
+                  <button class="settings-row gen-help-row" id="genTourBtn" type="button">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">How to Use</span>
+                        <span class="settings-subtitle">The welcome and its tour again</span>
+                      </div>
+                    </div>
+                    <svg class="gen-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- I. BOTTOM QUIT BAR -->
+              <button class="gen-quit-btn" id="genQuitBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                  <line x1="12" y1="2" x2="12" y2="12" />
+                </svg>
+                <span>Quit</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- KEYS SETTINGS PAGE -->
+          <section class="page-view" id="page-keys">
+            <div class="settings-stack">
+              <!-- A. TOP MASTER TOGGLE CARD -->
+              <div class="settings-card" id="keysMasterCard">
+                <div class="settings-row">
+                  <div class="settings-row-left">
+                    <div class="master-island-icon" id="keysMasterIcon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="2.5" />
+                        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+                      </svg>
+                    </div>
+                    <div class="settings-text">
+                      <span class="settings-title">Keyboard Sounds</span>
+                      <span class="settings-subtitle" id="keysMasterSub">Off</span>
+                    </div>
+                  </div>
+                  <button class="ios-switch" id="keysMasterSwitch" role="switch" aria-checked="false" aria-label="Toggle Keyboard Sounds" type="button">
+                    <span class="ios-switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- B. SECTION: SOUND -->
+              <div class="settings-group is-hidden" id="keysSoundGroup">
+                <div class="settings-section-label">SOUND</div>
+                <div class="settings-card">
+                  <!-- 1. 4 Selectable Sound Profile Cards (3-column grid) -->
+                  <div class="settings-row col">
+                    <div class="keys-profiles-grid">
+                      <button class="keys-profile-card" data-keys-profile="office" type="button">
+                        <span class="keys-profile-badge">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="6" width="18" height="12" rx="2" />
+                            <path d="M7 10h2M11 10h2M15 10h2M7 14h10" />
+                          </svg>
+                        </span>
+                        <span class="keys-profile-label">Office</span>
+                      </button>
+
+                      <button class="keys-profile-card" data-keys-profile="retro" type="button">
+                        <span class="keys-profile-badge">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="5" width="20" height="14" rx="2.5" />
+                            <path d="M6 9h2M11 9h2M16 9h2M6 13h2M11 13h2M16 13h2M8 16h8" />
+                          </svg>
+                        </span>
+                        <span class="keys-profile-label">Retro</span>
+                      </button>
+
+                      <button class="keys-profile-card" data-keys-profile="thocky" type="button">
+                        <span class="keys-profile-badge">
+                          <svg viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="12" r="7" />
+                          </svg>
+                        </span>
+                        <span class="keys-profile-label">Thocky</span>
+                      </button>
+
+                      <button class="keys-profile-card" data-keys-profile="clicky" type="button">
+                        <span class="keys-profile-badge">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+                            <circle cx="19" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                          </svg>
+                        </span>
+                        <span class="keys-profile-label">Clicky</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 2. Volume Slider Row -->
+                  <div class="settings-row">
+                    <div class="keys-vol-row">
+                      <svg class="keys-vol-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                      </svg>
+                      <input class="purple-range" id="keysVolumeSlider" type="range" min="0" max="100" step="1" value="75" aria-label="Keyboard Sounds Volume" />
+                      <svg class="keys-vol-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- 3. Sound on Release Toggle Row -->
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <line x1="12" y1="19" x2="12" y2="5" />
+                          <polyline points="5 12 12 5 19 12" />
+                        </svg>
+                      </span>
+                      <span class="settings-title">Sound on Release</span>
+                    </div>
+                    <button class="ios-switch" id="keysReleaseSwitch" role="switch" aria-checked="false" aria-label="Sound on Release" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- C. FLOATING KEYCAP COMPANION CARD -->
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="settings-row-left">
+                    <span class="keys-pet-avatar" id="keysPetHeaderAvatar"></span>
+                    <div class="settings-text">
+                      <span class="settings-title" id="keysPetTitle">Mochi</span>
+                      <span class="settings-subtitle" id="keysPetSub">A keycap that types along with you</span>
+                    </div>
+                  </div>
+                  <button class="ios-switch" id="keysPetSwitch" role="switch" aria-checked="false" aria-label="Toggle Floating Keycap Companion" type="button">
+                    <span class="ios-switch-thumb"></span>
+                  </button>
+                </div>
+
+                <!-- Conditional Expanded Row -->
+                <div class="settings-row col is-hidden" id="keysPetExpandRow">
+                  <div class="keys-pet-picker-wrap">
+                    <div class="keys-pet-grid" id="keysPetGrid"></div>
+                    <span class="keys-pet-drag-hint" id="keysPetDragHint">Hold and drag Mochi anywhere.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- D. LIVE TEST INPUT BOX -->
+              <input
+                class="keys-test-box"
+                id="keysTestInput"
+                type="text"
+                placeholder="Type here to try"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Test keyboard sounds here"
+              />
+
+              <!-- E. FOOTER PRIVACY & BEHAVIOR NOTES -->
+              <div class="keys-footer-notes">
+                <p class="settings-caption" style="margin-top:0;">
+                  Only notices which key you press. Nothing is recorded or sent anywhere.
+                </p>
+                <p class="settings-caption" style="margin-top:0;">
+                  Keys typed into apps running as administrator aren't heard, and the keys go quiet while a full-screen game is in front.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- PLACEHOLDER PAGE FOR OTHER TABS -->
+          <section class="page-view" id="page-placeholder">
+            <div class="placeholder-card">
+              <span class="placeholder-badge">Coming in Next Phase</span>
+              <h2 class="placeholder-title" id="placeholderTitle">Section</h2>
+              <p class="placeholder-desc" id="placeholderDesc">
+                This module will be configured in an upcoming phase. Use Now Playing to toggle features and control active media playback.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- GALLERY PICKER MODAL -->
+    <div class="gallery-modal-backdrop" id="lsGalleryModal">
+      <div class="gallery-modal">
+        <div class="gallery-modal-head">
+          <span class="gallery-modal-title">Choose a Gallery Wallpaper</span>
+          <button class="action-pill-btn" id="lsGalleryCloseBtn" type="button">Close</button>
+        </div>
+        <div class="gallery-grid" id="lsGalleryGrid"></div>
+      </div>
+    </div>
+
+    <!-- HOW TO USE TOUR MODAL -->
+    <div class="tour-modal-backdrop" id="appTourModal" role="dialog" aria-modal="true" aria-label="App Tour">
+      <div class="tour-modal">
+        <span class="tour-step-pill" id="tourStepPill">Step 1 of 7</span>
+        <h3 class="tour-title" id="tourTitle">Now Playing</h3>
+        <p class="tour-desc" id="tourDesc"></p>
+        <div class="tour-actions">
+          <button class="subtle-reset-btn" id="tourSkipBtn" type="button">Close</button>
+          <div class="tour-nav-btns">
+            <button class="subtle-reset-btn" id="tourPrevBtn" type="button">Back</button>
+            <button class="tour-primary-btn" id="tourNextBtn" type="button">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

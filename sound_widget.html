@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desktop Sound Card</title>
+    <link rel="stylesheet" href="/src/styles/sound-widget.css" />
+  </head>
+  <body>
+    <div class="sw-root" id="swRoot">
+      <div class="sw-card" id="swCard">
+        <div class="sw-row sw-master-row" id="swMasterRow" data-wheel-kind="master">
+          <button class="sw-spk-btn" id="swMasterMuteBtn" title="Speakers" type="button"></button>
+          <div class="sw-row-main">
+            <div class="sw-row-head">
+              <span class="sw-label" id="swMasterName">Speakers</span>
+              <span class="sw-val" id="swMasterPct">50%</span>
+            </div>
+            <input class="sw-slider" id="swMasterSlider" type="range" min="0" max="100" step="1" value="50" />
+          </div>
+        </div>
+
+        <div class="sw-divider"></div>
+
+        <div class="sw-apps" id="swAppsList">
+          <div class="sw-empty">No apps playing audio</div>
+        </div>
+      </div>
+
+      <div class="sw-move-bar is-hidden" id="swMoveBar">
+        <span class="sw-move-hint">Drag anywhere on screen</span>
+        <button class="sw-done-btn" id="swDoneBtn" type="button">Done</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/sound-widget.js"></script>
+  </body>
+</html>

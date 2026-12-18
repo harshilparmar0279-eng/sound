@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dynamic Island</title>
+    <link rel="stylesheet" href="/src/styles/theme.css" />
+    <link rel="stylesheet" href="/src/styles/island.css" />
+  </head>
+  <body>
+    <div class="island-stage" id="islandStage">
+      <div
+        class="island-shell shape-classic look-black style-macos"
+        id="islandShell"
+        role="region"
+        aria-label="Dynamic Island"
+      >
+        <!-- ==================== CLOSED / IDLE PILL ==================== -->
+        <div class="island-closed" id="islandClosed">
+          <div class="closed-normal" id="closedNormal">
+            <div class="closed-left">
+              <div class="closed-art" id="closedArt">
+                <svg id="closedFallbackIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+                <img id="closedArtImg" alt="Artwork" />
+              </div>
+              <span class="closed-label" id="closedLabel">Not Playing</span>
+            </div>
+
+            <div class="closed-right">
+              <div class="waveform" id="closedWaveform" aria-hidden="true">
+                <span class="waveform-bar"></span>
+                <span class="waveform-bar"></span>
+                <span class="waveform-bar"></span>
+                <span class="waveform-bar"></span>
+              </div>
+              <span class="closed-temp" id="closedTemp">19°</span>
+            </div>
+          </div>
+
+          <!-- MOMENT OVERLAY (Volume / Brightness / Charging / Notification) -->
+          <div class="closed-moment" id="closedMoment">
+            <div class="moment-icon" id="momentIcon"></div>
+            <div class="moment-content" id="momentContent">
+              <div class="moment-level-row" id="momentLevelRow">
+                <span class="moment-label" id="momentLabel">Volume</span>
+                <div class="moment-bar-track">
+                  <div class="moment-bar-fill" id="momentBarFill"></div>
+                </div>
+                <span class="moment-pct" id="momentPct">50%</span>
+              </div>
+              <div class="moment-notif-row" id="momentNotifRow">
+                <div class="moment-notif-app" id="momentNotifApp">App</div>
+                <div class="moment-notif-text" id="momentNotifText">Message</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== EXPANDED: COMPACT MODE (~304px) ==================== -->
+        <div class="island-compact-panel" id="islandCompactPanel">
+          <div class="panel-topbar">
+            <div class="page-dots" id="compactDots"></div>
+            <button class="collapse-pill-btn" id="compactCollapseBtn" title="Collapse" aria-label="Collapse island" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 14 10 14 10 20" />
+                <polyline points="20 10 14 10 14 4" />
+                <line x1="14" y1="10" x2="21" y2="3" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="compact-viewport" id="compactViewport">
+            <div class="compact-track" id="compactTrack">
+              <!-- Page 1: Media / Browser Video -->
+              <div class="compact-page" data-page="media">
+                <div class="media-mini-top">
+                  <div class="media-mini-art" id="compactArt">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18V5l12-2v13" />
+                      <circle cx="6" cy="18" r="3" />
+                      <circle cx="18" cy="16" r="3" />
+                    </svg>
+                    <img id="compactArtImg" alt="Album art" />
+                  </div>
+                  <div class="media-mini-meta">
+                    <div class="media-mini-title" id="compactTitle">Not Playing</div>
+                    <div class="media-mini-sub" id="compactArtist">Play something in Spotify or any player</div>
+                  </div>
+                </div>
+
+                <div class="seek-row">
+                  <span class="seek-time" id="compactElapsed">0:00</span>
+                  <input class="seek-slider" id="compactSeek" type="range" min="0" max="1000" value="0" aria-label="Seek track" />
+                  <span class="seek-time" id="compactDuration">0:00</span>
+                </div>
+
+                <div class="media-mini-controls" id="compactMediaControls">
+                  <button class="ctrl-icon-btn" id="compactPrevBtn" title="Previous / -15s" type="button"></button>
+                  <button class="ctrl-icon-btn primary" id="compactPlayBtn" title="Play / Pause" type="button"></button>
+                  <button class="ctrl-icon-btn" id="compactNextBtn" title="Next / +15s" type="button"></button>
+                </div>
+              </div>
+
+              <!-- Page 2: Weather -->
+              <div class="compact-page" data-page="weather" id="compactWeatherPage">
+                <div class="weather-widget" id="compactWeatherBody"></div>
+              </div>
+
+              <!-- Page 3: Timer -->
+              <div class="compact-page" data-page="timer" id="compactTimerPage">
+                <div class="timer-widget" id="compactTimerBody"></div>
+              </div>
+
+              <!-- Page 4: Notes -->
+              <div class="compact-page" data-page="notes" id="compactNotesPage">
+                <textarea class="notes-textarea" id="compactNotesInput" placeholder="Write a quick note kept on this PC..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== EXPANDED: BIG MODE (~620px 3-Col) ==================== -->
+        <div class="island-big-panel" id="islandBigPanel">
+          <div class="panel-topbar big-topbar">
+            <div class="big-tab-switcher">
+              <button class="big-tab-btn active" id="bigTabPlayer" data-big-tab="player" title="Player & Overview" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </button>
+              <button class="big-tab-btn" id="bigTabTray" data-big-tab="tray" title="Notes & Quick Tray" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+                </svg>
+              </button>
+            </div>
+
+            <button class="collapse-pill-btn" id="bigCollapseBtn" title="Collapse" aria-label="Collapse island" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 14 10 14 10 20" />
+                <polyline points="20 10 14 10 14 4" />
+                <line x1="14" y1="10" x2="21" y2="3" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- 3-Column Overview -->
+          <div class="big-columns" id="bigColumnsView">
+            <!-- COL 1: Media Player -->
+            <div class="big-col big-col-media">
+              <div class="big-media-head">
+                <div class="big-media-art" id="bigArt">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13" />
+                    <circle cx="6" cy="18" r="3" />
+                    <circle cx="18" cy="16" r="3" />
+                  </svg>
+                  <img id="bigArtImg" alt="Album art" />
+                </div>
+                <div class="big-media-meta">
+                  <div class="big-media-title" id="bigTitle">Not Playing</div>
+                  <div class="big-media-sub" id="bigArtist">Play something in Spotify or any player</div>
+                </div>
+              </div>
+
+              <div class="media-mini-controls big-controls">
+                <button class="ctrl-icon-btn" id="bigPrevBtn" title="Previous / -15s" type="button"></button>
+                <button class="ctrl-icon-btn primary" id="bigPlayBtn" title="Play / Pause" type="button"></button>
+                <button class="ctrl-icon-btn" id="bigNextBtn" title="Next / +15s" type="button"></button>
+              </div>
+
+              <div class="seek-row">
+                <span class="seek-time" id="bigElapsed">0:00</span>
+                <input class="seek-slider" id="bigSeek" type="range" min="0" max="1000" value="0" aria-label="Seek track" />
+                <span class="seek-time" id="bigDuration">0:00</span>
+              </div>
+            </div>
+
+            <!-- COL 2: Concentric System Ring -->
+            <div class="big-col big-col-stats">
+              <div class="rings-wrap">
+                <svg class="rings-svg" viewBox="0 0 112 112">
+                  <!-- Outer: Battery (Amber) -->
+                  <circle class="ring-track" cx="56" cy="56" r="46" stroke-width="6.5" />
+                  <circle class="ring-fill ring-bat" id="ringBattery" cx="56" cy="56" r="46" stroke-width="6.5" stroke-dasharray="289.03" stroke-dashoffset="0" />
+                  <!-- Middle: RAM (Blue) -->
+                  <circle class="ring-track" cx="56" cy="56" r="36" stroke-width="6.5" />
+                  <circle class="ring-fill ring-ram" id="ringRam" cx="56" cy="56" r="36" stroke-width="6.5" stroke-dasharray="226.19" stroke-dashoffset="113" />
+                  <!-- Inner: CPU (Green) -->
+                  <circle class="ring-track" cx="56" cy="56" r="26" stroke-width="6.5" />
+                  <circle class="ring-fill ring-cpu" id="ringCpu" cx="56" cy="56" r="26" stroke-width="6.5" stroke-dasharray="163.36" stroke-dashoffset="81" />
+                </svg>
+                <div class="rings-center">
+                  <span class="rings-pct" id="ringCpuPct">0%</span>
+                  <span class="rings-label">CPU</span>
+                </div>
+              </div>
+              <div class="stats-legend">
+                <span class="legend-dot cpu"></span><span id="statCpuMini">0%</span>
+                <span class="legend-dot ram"></span><span id="statRamMini">0%</span>
+                <span class="legend-dot bat"></span><span id="statBatMini">100%</span>
+              </div>
+            </div>
+
+            <!-- COL 3: Active Widget + Vertical Icon Rail -->
+            <div class="big-col big-col-right">
+              <div class="right-widget-pane" id="bigWidgetPane"></div>
+
+              <div class="right-rail" id="bigRail">
+                <button class="rail-btn active" data-rail="calendar" title="Calendar" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                </button>
+                <button class="rail-btn" data-rail="weather" title="Weather" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="10" r="3.5" />
+                    <path d="M17.5 20H7a4 4 0 0 1-.5-7.97 5.5 5.5 0 0 1 10.68 1.47A3.25 3.25 0 0 1 17.5 20Z" />
+                  </svg>
+                </button>
+                <button class="rail-btn" data-rail="notes" title="Notes" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2Z" />
+                    <path d="M14 21v-5a2 2 0 0 1 2-2h5" />
+                  </svg>
+                </button>
+                <button class="rail-btn" data-rail="timer" title="Timer" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="10" y1="2" x2="14" y2="2" />
+                    <line x1="12" y1="14" x2="15" y2="11" />
+                    <circle cx="12" cy="14" r="8" />
+                  </svg>
+                </button>
+                <button class="rail-btn" data-rail="checklist" title="Checklist" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 11 12 14 22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Tray Tab View -->
+          <div class="big-tray-view" id="bigTrayView">
+            <div class="tray-notes-box">
+              <div class="tray-title">Quick Scratchpad</div>
+              <textarea class="notes-textarea" id="trayNotesInput" placeholder="Notes saved automatically on this PC..."></textarea>
+            </div>
+            <div class="tray-checklist-box">
+              <div class="tray-title">Checklist</div>
+              <div id="trayChecklistHost"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="island-drop-hint" id="islandDropHint">Release to pin on Desktop</div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/island.js"></script>
+  </body>
+</html>

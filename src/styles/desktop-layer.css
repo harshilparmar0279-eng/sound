@@ -1,0 +1,485 @@
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+  font-family: "Segoe UI Variable", "Segoe UI", "Nirmala UI", -apple-system, sans-serif;
+}
+
+.dl-root {
+  --lyrics-color: #ffffff;
+  --lyrics-accent: rgba(255, 255, 255, 0.42);
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  background: #06070a;
+}
+
+.dl-root.is-visible {
+  opacity: 1;
+}
+
+/* ==================== BACKDROPS ==================== */
+.dl-bg-blur,
+.dl-bg-aura,
+.dl-bg-live-canvas,
+.dl-scrim {
+  position: absolute;
+  inset: -48px;
+  width: calc(100% + 96px);
+  height: calc(100% + 96px);
+}
+
+.dl-bg-blur {
+  background-size: cover;
+  background-position: center;
+  filter: blur(56px) saturate(140%) brightness(0.62);
+  transform: scale(1.06);
+  opacity: 1;
+  transition: background-image 0.45s ease, opacity 0.4s ease;
+}
+
+.dl-bg-aura {
+  opacity: 0;
+  transition: opacity 0.45s ease, background 0.45s ease;
+}
+
+.dl-bg-live-canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+
+.dl-scrim {
+  background: radial-gradient(circle at center, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.44) 100%);
+}
+
+.dl-root.mode-aura .dl-bg-blur {
+  opacity: 0.25;
+}
+.dl-root.mode-aura .dl-bg-aura {
+  opacity: 1;
+}
+
+.dl-root.mode-live .dl-bg-blur,
+.dl-root.mode-live .dl-bg-aura,
+.dl-root.mode-live .dl-scrim {
+  display: none;
+}
+.dl-root.mode-live .dl-bg-live-canvas {
+  display: block;
+}
+
+/* ==================== STAGE VISIBILITY ==================== */
+.dl-stage {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+
+.dl-root.mode-turntable .dl-turntable-stage,
+.dl-root.mode-sleeve .dl-sleeve-stage,
+.dl-root.mode-aura .dl-aura-stage,
+.dl-root.mode-lyrics .dl-lyrics-stage {
+  display: flex;
+}
+
+/* ==================== SHARED TYPOGRAPHY & PROGRESS ==================== */
+.dl-track-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dl-track-artist {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.68);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 3px;
+}
+
+.dl-progress-wrap {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dl-progress-track {
+  width: 100%;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.dl-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: width 0.3s linear;
+}
+
+.dl-time-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== 1. TURNTABLE STYLE ==================== */
+.tt-composition {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tt-sleeve {
+  width: 248px;
+  height: 248px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #1c1c21;
+  transform: translateX(36px) rotate(-4deg);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+  z-index: 1;
+}
+
+.tt-sleeve img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tt-chassis {
+  position: relative;
+  width: 340px;
+  height: 280px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1b1b1f 0%, #111114 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding-left: 22px;
+}
+
+.tt-platter-rim {
+  width: 236px;
+  height: 236px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d4d4d8 0%, #71717a 50%, #e4e4e7 100%);
+  padding: 5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tt-vinyl {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #141417 0px, #141417 2px, #09090b 2px, #09090b 4.5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: desktopVinylSpin 1.82s linear infinite; /* ~33 RPM */
+  animation-play-state: paused;
+}
+
+.tt-vinyl.spinning {
+  animation-play-state: running;
+}
+
+@keyframes desktopVinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tt-vinyl-sheen,
+.sl-vinyl-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 28deg,
+    rgba(255, 255, 255, 0.14) 0deg,
+    transparent 52deg,
+    transparent 185deg,
+    rgba(255, 255, 255, 0.1) 222deg,
+    transparent 280deg
+  );
+  pointer-events: none;
+}
+
+.tt-vinyl-label,
+.sl-vinyl-label {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: #27272a;
+  overflow: hidden;
+  border: 3px solid #09090b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tt-vinyl-label img,
+.sl-vinyl-label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tt-spindle,
+.sl-spindle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d4d4d8;
+  border: 2px solid #18181b;
+}
+
+/* Tonearm */
+.tt-tonearm-base {
+  position: absolute;
+  top: 26px;
+  right: 34px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #3f3f46 0%, #18181b 75%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.tt-tonearm-pivot {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: #a1a1aa;
+}
+
+.tt-tonearm-arm {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 4px;
+  height: 146px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #e4e4e7, #71717a);
+  transform-origin: top center;
+  transform: rotate(3deg);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.tt-tonearm-arm.playing {
+  transform: rotate(24deg);
+}
+
+.tt-tonearm-head {
+  position: absolute;
+  bottom: -10px;
+  left: -5px;
+  width: 14px;
+  height: 22px;
+  border-radius: 3px;
+  background: #27272a;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transform: rotate(14deg);
+}
+
+/* Pitch Fader */
+.tt-pitch-slot {
+  position: absolute;
+  right: 18px;
+  bottom: 24px;
+  width: 18px;
+  height: 76px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.tt-pitch-track {
+  width: 3px;
+  height: 100%;
+  background: #09090b;
+  border-radius: 2px;
+}
+
+.tt-pitch-knob {
+  position: absolute;
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  background: #d4d4d8;
+  top: 42%;
+}
+
+/* Bottom-left 33/45 & power ring */
+.tt-controls-left {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tt-power-ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid #52525b;
+  background: #18181b;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tt-power-ring.on {
+  border-color: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+}
+
+.tt-speed-btn {
+  font-size: 9px;
+  font-weight: 700;
+  color: #71717a;
+  background: #222227;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.tt-speed-btn.active {
+  color: #e4e4e7;
+}
+
+/* ==================== 2. SLEEVE STYLE ==================== */
+.sl-composition {
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.sl-art-row {
+  position: relative;
+  width: 248px;
+  height: 248px;
+}
+
+.sl-cover {
+  position: relative;
+  width: 248px;
+  height: 248px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #1c1c21;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+  z-index: 2;
+}
+
+.sl-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sl-vinyl {
+  position: absolute;
+  top: 4px;
+  left: 36px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #141417 0px, #141417 2px, #09090b 2px, #09090b 4.5px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: desktopVinylSpin 2.2s linear infinite;
+  animation-play-state: paused;
+}
+
+.sl-vinyl.is-playing {
+  left: 118px;
+  animation-play-state: running;
+}
+
+.sl-meta {
+  width: 248px;
+  margin-top: 18px;
+}
+
+/* ==================== 3. AURA STYLE ==================== */
+.au-composition {
+  width: 272px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.au-cover {
+  width: 256px;
+  height: 256px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1c1c21;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.65);
+}
+
+.au-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.au-meta {
+  width: 256px;
+  margin-top: 18px;
+}
+
+/* ==================== 4. LYRICS STYLE ==================== */
+.dl-lyrics-stage {
+  padding: 0;
+}
+
+.dl-lyrics-engine-host {
+  width: 100%;
+  height: 100%;
+}
