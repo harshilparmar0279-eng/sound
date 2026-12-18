@@ -101,7 +101,10 @@ const state = {
     lyrics_scatter: 40,
     lyrics_tilt: 35,
     lyrics_glass: 50,
+    lyrics_stars_motion: "static",
+    stars_line_width: 1.0,
     lyrics_pictures: true,
+    lyrics_cover_inside_words: false,
     lyrics_open_when_locked: false,
     lyrics_on_desktop: false,
     lyrics_keep_screen_on: true,
@@ -181,7 +184,8 @@ function syncMainFftDemand() {
   const needFft =
     (state.activeTab === "lock-screen" && state.config.ls_bg_source === "live") ||
     (state.activeTab === "desktop" && state.config.desktop_style === "live") ||
-    (state.activeTab === "lyrics" && state.config.lyrics_bg === "live");
+    (state.activeTab === "lyrics" &&
+      (state.config.lyrics_bg === "live" || state.config.lyrics_bg === "cover"));
   invoke("set_audio_fft_active", { active: needFft, source: "main" }).catch(() => {});
 }
 

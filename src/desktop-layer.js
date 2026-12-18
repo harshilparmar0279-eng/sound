@@ -74,7 +74,8 @@ function syncFftDemand() {
     shouldBeVisible() &&
     !state.pausedByFullscreen &&
     (state.config.desktop_style === "live" ||
-      (state.config.desktop_style === "lyrics" && state.config.lyrics_bg === "live"));
+      (state.config.desktop_style === "lyrics" &&
+        (state.config.lyrics_bg === "live" || state.config.lyrics_bg === "cover")));
   invoke("set_audio_fft_active", { active: needFft, source: "desktop" }).catch(() => {});
 }
 

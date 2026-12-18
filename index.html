@@ -1811,9 +1811,43 @@
                     </div>
                   </div>
 
+                  <!-- Slider 4: Width (Stars only) -->
+                  <div class="settings-row col" id="lyricsStarsWidthRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Width</span>
+                      <span class="slider-value-text" id="lyricsStarsWidthVal">1.0x</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsStarsWidthSlider" type="range" min="0.5" max="3.0" step="0.1" value="1.0" aria-label="Stars line width" />
+                      <div class="slider-ends">
+                        <span>Thin</span>
+                        <span>Bold</span>
+                      </div>
+                    </div>
+                  </div>
+
                   <!-- Reset to Default -->
                   <div class="movement-reset-wrap" id="lyricsResetWrap">
                     <button class="subtle-reset-btn" id="lyricsMovementReset" type="button">Reset to Default</button>
+                  </div>
+
+                  <!-- Pattern Motion (Stars only: Static vs Breathing) -->
+                  <div class="settings-row" id="lyricsStarsMotionRow">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+                        </svg>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Pattern Motion</span>
+                        <span class="settings-subtitle">Steady full shape, or soft vertical breathing fade</span>
+                      </div>
+                    </div>
+                    <div class="seg-control" id="lyricsStarsMotionSeg">
+                      <button class="seg-btn" data-stars-motion="static" type="button">Static</button>
+                      <button class="seg-btn" data-stars-motion="breathing" type="button">Breathing</button>
+                    </div>
                   </div>
 
                   <!-- Pictures toggle (Big Words & Lens) -->
@@ -1830,6 +1864,22 @@
                       </div>
                     </div>
                     <button class="ios-switch" data-lyrics-switch="lyrics_pictures" role="switch" aria-checked="true" aria-label="Pictures beside words" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- Cover Inside Words toggle (Big Words, Lens & Stars on Black or White bg) -->
+                  <div class="settings-row" id="lyricsCoverInsideRow">
+                    <div class="settings-row-left">
+                      <span class="settings-icon-box">
+                        <span style="font-size:11px;font-weight:800;letter-spacing:-0.04em;">AA</span>
+                      </span>
+                      <div class="settings-text">
+                        <span class="settings-title">Cover Inside Words</span>
+                        <span class="settings-subtitle">The letters become windows onto the album</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch" data-lyrics-switch="lyrics_cover_inside_words" role="switch" aria-checked="false" aria-label="Cover Inside Words" type="button">
                       <span class="ios-switch-thumb"></span>
                     </button>
                   </div>

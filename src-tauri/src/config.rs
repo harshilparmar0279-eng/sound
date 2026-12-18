@@ -176,6 +176,12 @@ fn default_keys_profile() -> String {
 fn default_75() -> u16 {
     75
 }
+fn default_stars_motion() -> String {
+    "static".to_string()
+}
+fn default_stars_line_width() -> f64 {
+    1.0
+}
 fn default_pet_char() -> String {
     "mochi".to_string()
 }
@@ -350,8 +356,14 @@ pub struct AppConfig {
     pub lyrics_tilt: u16,
     #[serde(default = "default_50")]
     pub lyrics_glass: u16,
+    #[serde(default = "default_stars_motion")]
+    pub lyrics_stars_motion: String,
+    #[serde(default = "default_stars_line_width")]
+    pub stars_line_width: f64,
     #[serde(default = "default_true")]
     pub lyrics_pictures: bool,
+    #[serde(default)]
+    pub lyrics_cover_inside_words: bool,
     #[serde(default)]
     pub lyrics_open_when_locked: bool,
     #[serde(default)]
@@ -513,7 +525,10 @@ impl Default for AppConfig {
             lyrics_scatter: 40,
             lyrics_tilt: 35,
             lyrics_glass: 50,
+            lyrics_stars_motion: default_stars_motion(),
+            stars_line_width: default_stars_line_width(),
             lyrics_pictures: true,
+            lyrics_cover_inside_words: false,
             lyrics_open_when_locked: false,
             lyrics_on_desktop: false,
             lyrics_keep_screen_on: true,
@@ -834,8 +849,21 @@ impl AppConfig {
         if let Some(v) = obj.get("lyrics_glass").and_then(|v| v.as_u64()) {
             self.lyrics_glass = (v as u16).clamp(0, 100);
         }
+        if let Some(v) = obj.get("lyrics_stars_motion").and_then(|v| v.as_str()) {
+            if matches!(v, "static" | "breathing") {
+                self.lyrics_stars_motion = v.to_string();
+            }
+        }
+        if let Some(v) = obj.get("stars_line_width").and_then(|v| v.as_f64()) {
+            if v.is_finite() {
+                self.stars_line_width = v.clamp(0.5, 3.0);
+            }
+        }
         if let Some(v) = obj.get("lyrics_pictures").and_then(|v| v.as_bool()) {
             self.lyrics_pictures = v;
+        }
+        if let Some(v) = obj.get("lyrics_cover_inside_words").and_then(|v| v.as_bool()) {
+            self.lyrics_cover_inside_words = v;
         }
         if let Some(v) = obj.get("lyrics_open_when_locked").and_then(|v| v.as_bool()) {
             self.lyrics_open_when_locked = v;

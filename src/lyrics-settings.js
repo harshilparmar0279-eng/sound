@@ -25,7 +25,7 @@ let previewLyricsData = null;
 function updateBlueSliderFill(slider, min, max, value) {
   if (!slider) return;
   const pct = ((value - min) / (max - min)) * 100;
-  slider.style.background = `linear-gradient(to right, #0a84ff 0%, #0a84ff ${pct}%, #2c2c32 ${pct}%, #2c2c32 100%)`;
+  slider.style.background = `linear-gradient(to right, #0a84ff 0%, #0a84ff ${pct}%, var(--range-track, #2c2c32) ${pct}%, var(--range-track, #2c2c32) 100%)`;
 }
 
 export function renderLyricsSettings(config) {
@@ -76,7 +76,29 @@ export function renderLyricsSettings(config) {
     "is-hidden",
     style !== "big-words" && style !== "lens"
   );
+  const showCoverInside =
+    (style === "big-words" || style === "lens" || style === "stars") &&
+    (bg === "black" || bg === "white");
+  document.getElementById("lyricsCoverInsideRow")?.classList.toggle("is-hidden", !showCoverInside);
+  document.getElementById("lyricsStarsWidthRow")?.classList.toggle("is-hidden", style !== "stars");
+  document.getElementById("lyricsStarsMotionRow")?.classList.toggle("is-hidden", style !== "stars");
   document.getElementById("lyricsResetWrap")?.classList.toggle("is-hidden", hideMovement);
+
+  const starsMotion = config.lyrics_stars_motion === "breathing" ? "breathing" : "static";
+  document.querySelectorAll("[data-stars-motion]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.starsMotion === starsMotion);
+  });
+
+  const widthVal = Math.min(3.0, Math.max(0.5, Number(config.stars_line_width ?? 1.0)));
+  const widthSlider = document.getElementById("lyricsStarsWidthSlider");
+  const widthLabel = document.getElementById("lyricsStarsWidthVal");
+  if (widthSlider) {
+    widthSlider.value = widthVal.toFixed(1);
+    updateBlueSliderFill(widthSlider, 0.5, 3.0, widthVal);
+  }
+  if (widthLabel) {
+    widthLabel.textContent = `${widthVal.toFixed(1)}x`;
+  }
 
   // Sliders
   const scatterVal = Number(config.lyrics_scatter ?? 40);
@@ -253,18 +275,19 @@ export function setupLyricsSettings(state, onLocalConfigUpdated) {
   });
 
   // Movement sliders
-  const bindSlider = (id, key) => {
+  const bindSlider = (id, key, min = 0, max = 100) => {
     const el = document.getElementById(id);
     el?.addEventListener("input", () => {
       const val = Number(el.value);
       state.config[key] = val;
-      updateBlueSliderFill(el, 0, 100, val);
+      updateBlueSliderFill(el, min, max, val);
       patchConfig({ [key]: val });
     });
   };
   bindSlider("lyricsScatterSlider", "lyrics_scatter");
   bindSlider("lyricsTiltSlider", "lyrics_tilt");
   bindSlider("lyricsGlassSlider", "lyrics_glass");
+  bindSlider("lyricsStarsWidthSlider", "stars_line_width", 0.5, 3.0);
 
   // Reset to Default
   document.getElementById("lyricsMovementReset")?.addEventListener("click", () => {
@@ -273,6 +296,15 @@ export function setupLyricsSettings(state, onLocalConfigUpdated) {
       lyrics_tilt: 35,
       lyrics_glass: 50,
       lyrics_pictures: true,
+      lyrics_stars_motion: "static",
+      stars_line_width: 1.0,
+    });
+  });
+
+  // Stars pattern motion toggle (Static | Breathing)
+  document.querySelectorAll("[data-stars-motion]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      patchConfig({ lyrics_stars_motion: btn.dataset.starsMotion });
     });
   });
 

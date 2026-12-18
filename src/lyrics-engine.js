@@ -1,4 +1,8 @@
 import { renderLiveSceneFrame } from "./live-scenes.js";
+import { BigWordsEngine } from "./big-words-engine.js";
+import { LensEngine } from "./lens-engine.js";
+import { CoverLiquidGlass } from "./cover_liquid_glass.js";
+import { StarsEngine } from "./stars-engine.js";
 
 const SAMPLE_LINES_RAW = [
   { time_ms: 0, end_ms: 3400, text: "Let the needle find the song" },
@@ -100,11 +104,85 @@ function boostColorForReadability([r, g, b], isLightBg) {
   )}, ${Math.min(255, Math.round(b * scale + 35))})`;
 }
 
+const DEFAULT_STAR_PALETTE = ["#f472b6", "#38bdf8", "#fb923c", "#f8fafc"];
+
+function extractAlbumPalette(dataUrl, cb) {
+  if (!dataUrl) {
+    cb(DEFAULT_STAR_PALETTE);
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = 16;
+      c.height = 16;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, 16, 16);
+      const data = ctx.getImageData(0, 0, 16, 16).data;
+      const buckets = new Map();
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const sat = max > 0 ? (max - min) / max : 0;
+        const lum = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+        if (lum < 0.08) continue;
+
+        // Quantize hue & saturation roughly into vibrant celestial buckets
+        const qr = Math.round(r / 48) * 48;
+        const qg = Math.round(g / 48) * 48;
+        const qb = Math.round(b / 48) * 48;
+        const key = `${qr},${qg},${qb}`;
+        const cur = buckets.get(key) || { rSum: 0, gSum: 0, bSum: 0, weight: 0 };
+        const w = 1 + sat * 4.5 + (lum > 0.28 && lum < 0.88 ? 1.5 : 0);
+        cur.rSum += r * w;
+        cur.gSum += g * w;
+        cur.bSum += b * w;
+        cur.weight += w;
+        buckets.set(key, cur);
+      }
+
+      const sorted = Array.from(buckets.values())
+        .sort((a, b) => b.weight - a.weight)
+        .map((bk) => [
+          Math.round(bk.rSum / bk.weight),
+          Math.round(bk.gSum / bk.weight),
+          Math.round(bk.bSum / bk.weight),
+        ]);
+
+      const picked = [];
+      for (const cand of sorted) {
+        const distinct = picked.every(
+          (p) => Math.hypot(p[0] - cand[0], p[1] - cand[1], p[2] - cand[2]) > 65
+        );
+        if (distinct) picked.push(cand);
+        if (picked.length >= 3) break;
+      }
+
+      const palette = picked.map((rgb) => boostColorForReadability(rgb, false));
+      while (palette.length < 3) {
+        palette.push(DEFAULT_STAR_PALETTE[palette.length]);
+      }
+      palette.push("#f8fafc"); // Warm celestial white highlight
+      cb(palette);
+    } catch {
+      cb(DEFAULT_STAR_PALETTE);
+    }
+  };
+  img.onerror = () => cb(DEFAULT_STAR_PALETTE);
+  img.src = dataUrl;
+}
+
 export class LyricsRenderer {
   constructor(container, { isPreview = false } = {}) {
     this.container = container;
     this.isPreview = isPreview;
     this.albumRgb = [96, 165, 250];
+    this.albumPalette = DEFAULT_STAR_PALETTE;
     this.lastThumbUrl = null;
     this.reticlePos = { x: 0.5, y: 0.5 };
     this.lastSignature = "";
@@ -113,7 +191,7 @@ export class LyricsRenderer {
       <div class="le-stage ${isPreview ? "is-preview" : ""} bg-black">
         <div class="le-bg-layer">
           <div class="le-bg-solid"></div>
-          <div class="le-bg-cover"></div>
+          <canvas class="le-bg-cover"></canvas>
           <div class="le-bg-aura"></div>
           <canvas class="le-bg-live"></canvas>
           <div class="le-bg-vignette"></div>
@@ -123,10 +201,14 @@ export class LyricsRenderer {
     `;
 
     this.stageEl = this.container.querySelector(".le-stage");
-    this.coverEl = this.container.querySelector(".le-bg-cover");
+    this.coverCanvas = this.container.querySelector(".le-bg-cover");
+    this.coverLiquid = new CoverLiquidGlass(this.coverCanvas);
     this.auraEl = this.container.querySelector(".le-bg-aura");
     this.liveCanvas = this.container.querySelector(".le-bg-live");
     this.contentEl = this.container.querySelector(".le-content");
+    this.bigWordsEngine = new BigWordsEngine(this.contentEl, isPreview);
+    this.lensEngine = new LensEngine(this.contentEl, isPreview);
+    this.starsEngine = new StarsEngine(this.contentEl, isPreview);
   }
 
   updateArtwork(thumbnailUrl) {
@@ -134,7 +216,6 @@ export class LyricsRenderer {
     this.lastThumbUrl = thumbnailUrl || null;
 
     if (thumbnailUrl) {
-      this.coverEl.style.backgroundImage = `url("${thumbnailUrl}")`;
       sampleDominantRgb(thumbnailUrl, (rgb) => {
         this.albumRgb = rgb;
         const [r, g, b] = rgb;
@@ -142,10 +223,13 @@ export class LyricsRenderer {
           r * 0.28
         )}, ${Math.round(g * 0.28)}, ${Math.round(b * 0.28)}, 0.96) 72%, #05060a 100%)`;
       });
+      extractAlbumPalette(thumbnailUrl, (pal) => {
+        this.albumPalette = pal;
+      });
     } else {
-      this.coverEl.style.backgroundImage = `radial-gradient(circle at 35% 35%, #1d4ed8 0%, #09132c 65%, #04060b 100%)`;
       this.auraEl.style.background = `radial-gradient(circle at 48% 45%, rgba(99, 102, 241, 0.72) 0%, rgba(15, 23, 42, 0.96) 72%, #05060b 100%)`;
       this.albumRgb = [139, 92, 246];
+      this.albumPalette = DEFAULT_STAR_PALETTE;
     }
   }
 
@@ -190,6 +274,17 @@ export class LyricsRenderer {
     this.stageEl.style.setProperty("--le-muted", mutedColor);
     this.stageEl.style.setProperty("--le-lens-bg", lensBg);
     this.stageEl.style.setProperty("--le-lens-border", lensBorder);
+
+    // Cover Liquid Glass WebGL2 shader background
+    if (bg === "cover" && this.coverLiquid) {
+      this.coverLiquid.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        thumbnailUrl,
+        fft,
+        performanceMode: config.performance_mode || "best",
+        nowMs: performance.now(),
+      });
+    }
 
     // Live background canvas if selected
     if (bg === "live" && this.liveCanvas) {
@@ -241,10 +336,65 @@ export class LyricsRenderer {
       }
     }
 
-    if (style === "stars") {
-      this.renderStars(currLine, words, lineIdx, wordIdx, config, textColor, mutedColor);
+    if (style === "big-words") {
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.lastSignature = "";
+      this.bigWordsEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+        bg,
+        thumbnailUrl,
+      });
       return;
     }
+
+    if (style === "lens") {
+      this.bigWordsEngine.reset();
+      this.starsEngine.reset();
+      this.lastSignature = "";
+      this.lensEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+        bg,
+        thumbnailUrl,
+      });
+      return;
+    }
+
+    if (style === "stars") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.lastSignature = "";
+      this.starsEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+        bg,
+        thumbnailUrl,
+        isAlbumColor: (config.lyrics_color || "#ffffff") === "album",
+        albumPalette: this.albumPalette,
+      });
+      return;
+    }
+
+    this.bigWordsEngine.reset();
+    this.lensEngine.reset();
+    this.starsEngine.reset();
 
     const sig = `${style}|${bg}|${textColor}|${lineIdx}|${wordIdx}|${config.lyrics_scatter}|${config.lyrics_tilt}|${config.lyrics_glass}|${config.lyrics_pictures}`;
     if (sig === this.lastSignature && style !== "terminal") {
@@ -254,8 +404,6 @@ export class LyricsRenderer {
 
     if (style === "lines") {
       this.renderLines(activeLines, lineIdx, words, wordIdx);
-    } else if (style === "big-words" || style === "lens") {
-      this.renderKinetic(activeLines, lineIdx, words, wordIdx, config, style === "lens");
     } else if (style === "terminal") {
       this.renderTerminal(activeLines, lineIdx, currLine, words, positionMs);
     }

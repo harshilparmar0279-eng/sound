@@ -54,12 +54,10 @@
 }
 
 .le-bg-cover {
-  inset: -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
-  background-size: cover;
-  background-position: center;
-  filter: blur(10px) saturate(125%) brightness(0.72);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: none;
 }
 
@@ -98,7 +96,6 @@
   display: none;
 }
 
-.le-stage.bg-cover .le-bg-vignette,
 .le-stage.bg-live .le-bg-vignette {
   display: block;
 }
@@ -240,11 +237,14 @@
 }
 
 /* 4. STARS STYLE */
-.le-stars-canvas {
+.le-stars-canvas,
+.le-bw-canvas,
+.le-lens-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  transition: transform 0.2s ease;
 }
 
 /* 5. TERMINAL STYLE */

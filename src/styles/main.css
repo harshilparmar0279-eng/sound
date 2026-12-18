@@ -213,6 +213,8 @@ body {
 
 /* ==================== MAIN CONTENT ==================== */
 .main-area {
+  position: relative;
+  z-index: 2;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -222,13 +224,15 @@ body {
 }
 
 .main-header {
+  position: relative;
+  z-index: 20;
   height: 48px;
   min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 0 0 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .header-left {
@@ -261,6 +265,8 @@ body {
 }
 
 .window-controls {
+  position: relative;
+  z-index: 25;
   display: flex;
   align-items: stretch;
   height: 100%;
@@ -273,7 +279,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #a1a1aa;
+  color: #d4d4d8;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
@@ -654,8 +660,8 @@ body {
 }
 
 .settings-card {
-  background: #151518;
-  border: 1px solid #26262a;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
   border-radius: 14px;
   overflow: hidden;
 }
@@ -780,7 +786,8 @@ body {
   padding: 2px;
 }
 
-.ios-switch.is-on {
+.ios-switch.is-on,
+.ios-switch.on {
   background: #0a84ff;
 }
 
@@ -794,7 +801,8 @@ body {
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ios-switch.is-on .ios-switch-thumb {
+.ios-switch.is-on .ios-switch-thumb,
+.ios-switch.on .ios-switch-thumb {
   transform: translateX(18px);
 }
 
@@ -1395,12 +1403,13 @@ body {
 }
 
 /* Dark Native-style Select & Action Buttons */
-.dark-select {
+.dark-select,
+.settings-select {
   height: 30px;
   background: #1e1e24;
   border: 1px solid #2e2e36;
   border-radius: 8px;
-  padding: 0 26px 0 10px;
+  padding: 0 10px;
   font-size: 12.5px;
   font-weight: 500;
   color: #f4f4f5;
@@ -1408,11 +1417,13 @@ body {
   outline: none;
 }
 
-.dark-select:hover {
+.dark-select:hover,
+.settings-select:hover {
   border-color: #3f3f4a;
 }
 
-.dark-select option {
+.dark-select option,
+.settings-select option {
   background: #18181c;
   color: #f4f4f5;
 }
@@ -2381,13 +2392,13 @@ html[data-theme="album"] .app-theme-backdrop {
 .app-theme-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(12, 12, 16, 0.42);
+  background: rgba(10, 10, 14, 0.46);
 }
 
 .sidebar,
-.main-pane {
+.main-area {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 html[data-theme="album"] .sidebar,
@@ -2395,11 +2406,133 @@ html[data-theme="glass"] .sidebar {
   backdrop-filter: blur(22px) saturate(150%);
 }
 
+html[data-theme="album"] .main-area {
+  background: transparent;
+}
+
 html[data-theme="album"] .settings-card,
 html[data-theme="album"] .media-card,
-html[data-theme="album"] .quick-card,
-html[data-theme="album"] .placeholder-card {
+html[data-theme="album"] .toggle-card,
+html[data-theme="album"] .placeholder-card,
+html[data-theme="glass"] .settings-card,
+html[data-theme="glass"] .media-card,
+html[data-theme="glass"] .toggle-card,
+html[data-theme="glass"] .placeholder-card {
   backdrop-filter: blur(18px);
+}
+
+html[data-theme="album"] .main-header,
+html[data-theme="glass"] .main-header {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="album"] .win-btn,
+html[data-theme="glass"] .win-btn {
+  color: #f4f4f5;
+}
+
+html[data-theme="album"] .win-btn:hover,
+html[data-theme="glass"] .win-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+html[data-theme="album"] .win-btn-close:hover,
+html[data-theme="glass"] .win-btn-close:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
+html[data-theme="album"] .search-box,
+html[data-theme="glass"] .search-box {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="album"] .sidebar-bottom,
+html[data-theme="glass"] .sidebar-bottom {
+  border-top-color: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme="album"] .nav-icon-badge,
+html[data-theme="glass"] .nav-icon-badge {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+}
+
+html[data-theme="album"] .nav-item.active .nav-icon-badge,
+html[data-theme="glass"] .nav-item.active .nav-icon-badge {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.30);
+  color: #ffffff;
+}
+
+html[data-theme="album"] .settings-row + .settings-row,
+html[data-theme="album"] .settings-nav-row + .settings-nav-row,
+html[data-theme="album"] .sound-device-row + .sound-device-row,
+html[data-theme="album"] .sound-device-row + .settings-row,
+html[data-theme="album"] .settings-row + .sound-device-row,
+html[data-theme="album"] .sound-app-row + .sound-app-row,
+html[data-theme="album"] .movement-reset-wrap,
+html[data-theme="glass"] .settings-row + .settings-row,
+html[data-theme="glass"] .settings-nav-row + .settings-nav-row,
+html[data-theme="glass"] .sound-device-row + .sound-device-row,
+html[data-theme="glass"] .sound-device-row + .settings-row,
+html[data-theme="glass"] .settings-row + .sound-device-row,
+html[data-theme="glass"] .sound-app-row + .sound-app-row,
+html[data-theme="glass"] .movement-reset-wrap {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="album"] .settings-section-label,
+html[data-theme="album"] .settings-caption,
+html[data-theme="glass"] .settings-section-label,
+html[data-theme="glass"] .settings-caption {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+html[data-theme="album"] .settings-icon-box,
+html[data-theme="glass"] .settings-icon-box {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="album"] .seg-control,
+html[data-theme="album"] .option-card,
+html[data-theme="album"] .dark-select,
+html[data-theme="album"] .settings-select,
+html[data-theme="album"] .action-pill-btn,
+html[data-theme="album"] .subtle-reset-btn,
+html[data-theme="album"] .lyrics-bg-pill,
+html[data-theme="album"] .bg-style-card,
+html[data-theme="album"] .sound-route-select,
+html[data-theme="album"] .sound-mute-btn,
+html[data-theme="album"] .place-input,
+html[data-theme="glass"] .seg-control,
+html[data-theme="glass"] .option-card,
+html[data-theme="glass"] .dark-select,
+html[data-theme="glass"] .settings-select,
+html[data-theme="glass"] .action-pill-btn,
+html[data-theme="glass"] .subtle-reset-btn,
+html[data-theme="glass"] .lyrics-bg-pill,
+html[data-theme="glass"] .bg-style-card,
+html[data-theme="glass"] .sound-route-select,
+html[data-theme="glass"] .sound-mute-btn,
+html[data-theme="glass"] .place-input {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="album"] .option-card.selected,
+html[data-theme="glass"] .option-card.selected {
+  background: rgba(10, 132, 255, 0.18);
+  border-color: #0a84ff;
+}
+
+html[data-theme="album"] .lyrics-bg-pill.selected,
+html[data-theme="glass"] .lyrics-bg-pill.selected {
+  background: #f43f5e;
+  border-color: #fb5574;
 }
 
 html[data-theme="glass"] body,
@@ -2407,8 +2540,17 @@ html[data-theme="glass"] .app-shell {
   background: transparent;
 }
 
-html[data-theme="glass"] .main-pane {
+html[data-theme="glass"] .main-area {
   background: var(--bg-main);
+}
+
+/* WHITE THEME */
+html[data-theme="white"] {
+  --range-track: #dcdce4;
+}
+
+html[data-theme="white"] .main-header {
+  border-bottom-color: #e4e4ec;
 }
 
 html[data-theme="white"] .search-box {
@@ -2423,12 +2565,17 @@ html[data-theme="white"] .sidebar-bottom {
   border-top-color: #e8e8ee;
 }
 
+html[data-theme="white"] .sidebar-nav::-webkit-scrollbar-thumb,
+html[data-theme="white"] .page-container::-webkit-scrollbar-thumb {
+  background: #d4d4dc;
+}
+
 html[data-theme="white"] .nav-item {
   color: #3a3a3c;
 }
 
 html[data-theme="white"] .nav-item:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.045);
   color: #111113;
 }
 
@@ -2439,16 +2586,20 @@ html[data-theme="white"] .nav-item.active {
 
 html[data-theme="white"] .nav-icon-badge {
   background: #ebebef;
+  border-color: #dcdce4;
   color: #3a3a3c;
 }
 
 html[data-theme="white"] .nav-item.active .nav-icon-badge {
   background: #111113;
+  border-color: #111113;
   color: #ffffff;
 }
 
-html[data-theme="white"] .nav-pill-new {
+html[data-theme="white"] .nav-pill-new,
+html[data-theme="white"] .nav-badge-new {
   background: #e5e5ea;
+  border-color: #d4d4dc;
   color: #3a3a3c;
 }
 
@@ -2461,28 +2612,77 @@ html[data-theme="white"] .win-btn:hover {
   color: #111113;
 }
 
-html[data-theme="white"] .win-btn.close:hover {
+html[data-theme="white"] .win-btn-close:hover {
   background: #e81123;
   color: #ffffff;
 }
 
 html[data-theme="white"] .settings-row + .settings-row,
+html[data-theme="white"] .settings-nav-row + .settings-nav-row,
 html[data-theme="white"] .sound-device-row + .sound-device-row,
 html[data-theme="white"] .sound-device-row + .settings-row,
 html[data-theme="white"] .settings-row + .sound-device-row,
-html[data-theme="white"] .sound-app-row + .sound-app-row {
+html[data-theme="white"] .sound-app-row + .sound-app-row,
+html[data-theme="white"] .movement-reset-wrap {
   border-top-color: #e9e9ef;
 }
 
+html[data-theme="white"] .settings-section-label,
+html[data-theme="white"] .settings-caption,
+html[data-theme="white"] .slider-ends,
+html[data-theme="white"] .slider-hint-text,
+html[data-theme="white"] .lyrics-bg-caption,
+html[data-theme="white"] .swatch-sub {
+  color: #6e6e73;
+}
+
+html[data-theme="white"] .header-icon {
+  color: #3a3a3c;
+}
+
+html[data-theme="white"] .header-title,
 html[data-theme="white"] .settings-title,
-html[data-theme="white"] .main-header-title,
+html[data-theme="white"] .media-idle-title,
 html[data-theme="white"] .media-title,
-html[data-theme="white"] .toggle-title {
+html[data-theme="white"] .toggle-title,
+html[data-theme="white"] .shape-title,
+html[data-theme="white"] .placeholder-title,
+html[data-theme="white"] .bg-swatch-header,
+html[data-theme="white"] .bg-style-title,
+html[data-theme="white"] .sound-app-name,
+html[data-theme="white"] .sound-device-row.active .sound-device-name,
+html[data-theme="white"] .gallery-modal-title,
+html[data-theme="white"] .desktop-style-btn.selected .desktop-style-label,
+html[data-theme="white"] .lyrics-style-btn.selected .lyrics-style-label,
+html[data-theme="white"] .live-scene-card.selected .live-scene-name,
+html[data-theme="white"] .gen-look-card.selected .gen-look-label {
   color: #111113;
 }
 
-html[data-theme="white"] .settings-icon-box {
+html[data-theme="white"] .settings-subtitle,
+html[data-theme="white"] .toggle-subtitle,
+html[data-theme="white"] .media-idle-subtitle,
+html[data-theme="white"] .media-artist,
+html[data-theme="white"] .shape-subtitle,
+html[data-theme="white"] .bg-style-sub,
+html[data-theme="white"] .desktop-style-label,
+html[data-theme="white"] .lyrics-style-label,
+html[data-theme="white"] .live-scene-name,
+html[data-theme="white"] .gallery-name {
+  color: #6e6e73;
+}
+
+html[data-theme="white"] .settings-icon-box,
+html[data-theme="white"] .sound-device-badge,
+html[data-theme="white"] .sound-app-icon {
   background: #f0f0f5;
+  border-color: #e2e2ea;
+  color: #3a3a3c;
+}
+
+html[data-theme="white"] .placeholder-badge {
+  background: #ebebef;
+  border-color: #dadce3;
   color: #3a3a3c;
 }
 
@@ -2502,15 +2702,32 @@ html[data-theme="white"] .seg-btn.active {
 }
 
 html[data-theme="white"] .action-pill-btn,
+html[data-theme="white"] .dark-select,
 html[data-theme="white"] .settings-select,
 html[data-theme="white"] .subtle-reset-btn,
 html[data-theme="white"] .sound-route-select,
-html[data-theme="white"] .sound-mute-btn {
+html[data-theme="white"] .sound-mute-btn,
+html[data-theme="white"] .hotkey-pill,
+html[data-theme="white"] .sound-play-btn {
   background: #f0f0f5;
   border-color: #dadce3;
   color: #18181b;
 }
 
+html[data-theme="white"] .action-pill-btn:hover,
+html[data-theme="white"] .subtle-reset-btn:hover,
+html[data-theme="white"] .sound-mute-btn:hover {
+  background: #e4e4ec;
+  color: #111113;
+}
+
+html[data-theme="white"] .action-pill-btn.primary {
+  background: #0a84ff;
+  border-color: #0a84ff;
+  color: #ffffff;
+}
+
+html[data-theme="white"] .dark-select option,
 html[data-theme="white"] .settings-select option,
 html[data-theme="white"] .sound-route-select option {
   background: #ffffff;
@@ -2518,31 +2735,107 @@ html[data-theme="white"] .sound-route-select option {
 }
 
 html[data-theme="white"] .option-card,
-html[data-theme="white"] .bg-style-card,
-html[data-theme="white"] .desktop-style-card,
-html[data-theme="white"] .gen-look-card {
+html[data-theme="white"] .bg-style-card {
   background: #f5f5f8;
   border-color: #e2e2e8;
+  color: #3a3a3c;
 }
 
-html[data-theme="white"] .bg-style-title,
-html[data-theme="white"] .option-card-label,
-html[data-theme="white"] .sound-app-name,
-html[data-theme="white"] .sound-device-row.active .sound-device-name,
-html[data-theme="white"] .gen-look-card.selected .gen-look-label {
+html[data-theme="white"] .option-card:hover,
+html[data-theme="white"] .bg-style-card:hover {
+  border-color: #c7c7d1;
   color: #111113;
+}
+
+html[data-theme="white"] .option-card.selected {
+  background: rgba(10, 132, 255, 0.10);
+  border-color: #0a84ff;
+  color: #111113;
+}
+
+html[data-theme="white"] .bg-style-card.selected {
+  background: rgba(236, 72, 153, 0.10);
+  border-color: #ec4899;
+}
+
+html[data-theme="white"] .option-card-label {
+  color: inherit;
+}
+
+html[data-theme="white"] .desktop-style-badge,
+html[data-theme="white"] .lyrics-style-badge {
+  background: #ebebef;
+  color: #3a3a3c;
+}
+
+html[data-theme="white"] .lyrics-bg-pill {
+  background: #ececf2;
+  border-color: #dcdce4;
+  color: #3a3a3c;
+}
+
+html[data-theme="white"] .lyrics-bg-pill:hover {
+  border-color: #c7c7d1;
+  color: #111113;
+}
+
+html[data-theme="white"] .lyrics-bg-pill.selected {
+  background: #f43f5e;
+  border-color: #fb5574;
+  color: #ffffff;
+}
+
+html[data-theme="white"] .color-swatch {
+  border-color: rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme="white"] .color-swatch.selected {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #111113;
+}
+
+html[data-theme="white"] .color-swatch.selected-blue {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0a84ff;
+}
+
+html[data-theme="white"] .live-scene-card.selected .live-scene-thumb {
+  border-color: #0a84ff;
+}
+
+html[data-theme="white"] .live-scene-card.selected .live-scene-check {
+  background: #0a84ff;
+  color: #ffffff;
+}
+
+html[data-theme="white"] .place-input {
+  background: #ffffff;
+  border-color: #d4d4dc;
+  color: #111113;
+}
+
+html[data-theme="white"] .place-action-btn.secondary {
+  background: #ebebef;
+  color: #18181b;
+}
+
+html[data-theme="white"] .toggle-card:hover {
+  border-color: #d0d0da;
+}
+
+html[data-theme="white"] .toggle-circle {
+  color: #3a3a3c;
+}
+
+html[data-theme="white"] .toggle-card.is-on .toggle-circle {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
 }
 
 html[data-theme="white"] .ios-switch {
   background: #d4d4dc;
 }
 
-html[data-theme="white"] .ios-switch.on {
+html[data-theme="white"] .ios-switch.on,
+html[data-theme="white"] .ios-switch.is-on {
   background: #0a84ff;
-}
-
-html[data-theme="white"] {
-  --range-track: #dcdce4;
 }
 
 html[data-theme="white"] .keys-test-box {
@@ -2569,17 +2862,33 @@ html[data-theme="white"] .master-island-icon {
   color: #3a3a3c;
 }
 
-html[data-theme="white"] .master-island-icon.on {
+html[data-theme="white"] .master-island-icon.on,
+html[data-theme="white"] .master-island-icon.is-on {
   background: #111113;
   color: #ffffff;
 }
 
-html[data-theme="white"] .media-btn {
-  color: #18181b;
+html[data-theme="white"] .media-ctrl-btn {
+  color: #3a3a3c;
 }
 
-html[data-theme="white"] .media-btn:hover {
+html[data-theme="white"] .media-ctrl-btn:hover {
   background: rgba(0, 0, 0, 0.06);
+  color: #111113;
+}
+
+html[data-theme="white"] .media-ctrl-btn.primary {
+  background: #111113;
+  color: #ffffff;
+}
+
+html[data-theme="white"] .media-ctrl-btn.primary:hover {
+  background: #27272a;
+  color: #ffffff;
+}
+
+html[data-theme="white"] .media-artwork-placeholder {
+  color: #6e6e73;
 }
 
 html[data-theme="white"] .media-progress-track {
@@ -2588,6 +2897,19 @@ html[data-theme="white"] .media-progress-track {
 
 html[data-theme="white"] .media-progress-fill {
   background: #111113;
+}
+
+html[data-theme="white"] .sound-peak-track {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="white"] .gallery-modal {
+  background: #ffffff;
+  border-color: #dcdce4;
+}
+
+html[data-theme="white"] .gen-look-thumb {
+  border-color: #d4d4dc;
 }
 
 /* =====================================================================

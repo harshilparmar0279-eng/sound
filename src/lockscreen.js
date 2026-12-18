@@ -99,7 +99,8 @@ function syncLockscreenFftDemand() {
   const needFft =
     Boolean(visible) &&
     (state.config.ls_bg_source === "live" ||
-      (state.stage === "lyrics" && state.config.lyrics_bg === "live"));
+      (state.stage === "lyrics" &&
+        (state.config.lyrics_bg === "live" || state.config.lyrics_bg === "cover")));
   invoke("set_audio_fft_active", { active: needFft, source: "lockscreen" }).catch(() => {});
 }
 
