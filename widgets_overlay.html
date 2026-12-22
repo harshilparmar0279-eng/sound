@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desktop Widgets</title>
+    <link rel="stylesheet" href="/src/styles/widgets-overlay.css" />
+  </head>
+  <body>
+    <canvas class="wo-weather-canvas" id="woWeatherCanvas"></canvas>
+    <div class="wo-stage" id="woStage"></div>
+    <div class="wo-move-banner is-hidden" id="woMoveBanner">
+      <span>Drag widget where you want it • Esc to cancel</span>
+      <button id="woMoveDoneBtn" type="button">Done</button>
+    </div>
+    <script type="module" src="/src/widgets-overlay.js"></script>
+  </body>
+</html>

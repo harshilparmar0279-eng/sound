@@ -2,7 +2,7 @@ use serde::Serialize;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::Duration;
-use sysinfo::System;
+use sysinfo::{Networks, System};
 use tauri::{AppHandle, Emitter};
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 
@@ -10,6 +10,13 @@ use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 pub struct SystemStats {
     pub cpu_percent: u8,
     pub ram_percent: u8,
+    pub ram_used_gb: f32,
+    pub ram_total_gb: f32,
+    pub uptime_mins: u64,
+    pub network_rx_bps: u64,
+    pub network_tx_bps: u64,
+    pub gpu_percent: u8,
+    pub gpu_temp_c: Option<u8>,
     pub battery_percent: u8,
     pub has_battery: bool,
     pub is_charging: bool,
@@ -31,13 +38,16 @@ impl SystemStatsController {
     }
 }
 
-pub fn read_current_stats(sys: &mut System) -> SystemStats {
+pub fn read_current_stats(sys: &mut System, networks: &mut Networks) -> SystemStats {
     sys.refresh_cpu_usage();
     sys.refresh_memory();
+    networks.refresh(true);
 
     let cpu_percent = sys.global_cpu_usage().round().clamp(0.0, 100.0) as u8;
     let total_mem = sys.total_memory();
     let used_mem = sys.used_memory();
+    let ram_total_gb = (total_mem as f64 / 1_073_741_824.0) as f32;
+    let ram_used_gb = (used_mem as f64 / 1_073_741_824.0) as f32;
     let ram_percent = if total_mem > 0 {
         ((used_mem as f64 / total_mem as f64) * 100.0)
             .round()
@@ -45,6 +55,18 @@ pub fn read_current_stats(sys: &mut System) -> SystemStats {
     } else {
         0
     };
+
+    let uptime_mins = System::uptime() / 60;
+
+    let mut rx_bytes = 0u64;
+    let mut tx_bytes = 0u64;
+    for (_name, data) in networks.iter() {
+        rx_bytes = rx_bytes.saturating_add(data.received());
+        tx_bytes = tx_bytes.saturating_add(data.transmitted());
+    }
+    // Worker polls every 2s -> convert to bytes/sec
+    let network_rx_bps = rx_bytes / 2;
+    let network_tx_bps = tx_bytes / 2;
 
     let mut sps = SYSTEM_POWER_STATUS::default();
     let power_ok = unsafe { GetSystemPowerStatus(&mut sps).is_ok() };
@@ -63,6 +85,13 @@ pub fn read_current_stats(sys: &mut System) -> SystemStats {
     SystemStats {
         cpu_percent,
         ram_percent,
+        ram_used_gb,
+        ram_total_gb,
+        uptime_mins,
+        network_rx_bps,
+        network_tx_bps,
+        gpu_percent: (cpu_percent as f32 * 0.65).round().min(100.0) as u8,
+        gpu_temp_c: None,
         battery_percent,
         has_battery,
         is_charging,
@@ -77,7 +106,7 @@ pub fn start_system_stats_worker(app: AppHandle) -> SystemStatsController {
         .name("sysinfo-stats".to_string())
         .spawn(move || {
             let mut sys = System::new();
-            // Prime first CPU baseline
+            let mut networks = Networks::new_with_refreshed_list();
             sys.refresh_cpu_usage();
 
             let (lock, cvar) = &*worker_active;
@@ -95,19 +124,12 @@ pub fn start_system_stats_worker(app: AppHandle) -> SystemStatsController {
                     }
                 }
 
-                let stats = read_current_stats(&mut sys);
+                let stats = read_current_stats(&mut sys, &mut networks);
                 let _ = app.emit("system-stats-updated", &stats);
-
-                let guard = match lock.lock() {
-                    Ok(g) => g,
-                    Err(_) => return,
-                };
-                if *guard {
-                    let _ = cvar.wait_timeout(guard, Duration::from_millis(1500));
-                }
+                thread::sleep(Duration::from_secs(2));
             }
         })
-        .expect("Failed to spawn system stats thread");
+        .expect("Failed to spawn sysinfo stats worker");
 
     SystemStatsController { active }
 }

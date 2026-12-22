@@ -3,7 +3,7 @@ use serde::Serialize;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use windows::core::w;
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
@@ -30,6 +30,7 @@ struct DesktopPausePayload {
 struct DesktopWatchState {
     enabled: bool,
     style: String,
+    mirror_all_displays: bool,
     is_attached: bool,
     is_paused: bool,
 }
@@ -42,15 +43,18 @@ pub struct DesktopLayerController {
 impl DesktopLayerController {
     pub fn sync_from_config(&self, cfg: &AppConfig) {
         let enabled = cfg.desktop || cfg.desktop_enabled;
+        let mirror_all = cfg.mirror_all_displays;
         let (lock, cvar) = &*self.shared;
         let should_attach;
         {
             let Ok(mut guard) = lock.lock() else {
                 return;
             };
+            let mirror_changed = guard.mirror_all_displays != mirror_all;
             guard.enabled = enabled;
             guard.style = cfg.desktop_style.clone();
-            should_attach = enabled && !guard.is_attached;
+            guard.mirror_all_displays = mirror_all;
+            should_attach = enabled && (!guard.is_attached || mirror_changed);
             if enabled {
                 guard.is_attached = true;
             } else {
@@ -62,7 +66,7 @@ impl DesktopLayerController {
 
         if enabled {
             if should_attach {
-                attach_to_workerw(&self.app);
+                attach_to_workerw(&self.app, mirror_all);
             }
             if let Some(win) = self.app.get_webview_window("desktop_layer") {
                 let _ = win.show();
@@ -83,6 +87,7 @@ pub fn start_desktop_layer_worker(app: AppHandle, cfg: &AppConfig) -> DesktopLay
         Mutex::new(DesktopWatchState {
             enabled,
             style: cfg.desktop_style.clone(),
+            mirror_all_displays: cfg.mirror_all_displays,
             is_attached: false,
             is_paused: false,
         }),
@@ -198,11 +203,17 @@ fn get_hwnd(win: &WebviewWindow) -> Option<HWND> {
     Some(HWND(raw.0 as *mut core::ffi::c_void))
 }
 
-fn attach_to_workerw(app: &AppHandle) {
-    let Some(win) = app.get_webview_window("desktop_layer") else {
-        return;
-    };
-    let Some(tauri_hwnd) = get_hwnd(&win) else {
+fn attach_window_to_workerw_rect(
+    win: &WebviewWindow,
+    workerw: Option<HWND>,
+    vx: i32,
+    vy: i32,
+    mx: i32,
+    my: i32,
+    mw: i32,
+    mh: i32,
+) {
+    let Some(tauri_hwnd) = get_hwnd(win) else {
         return;
     };
 
@@ -212,23 +223,17 @@ fn attach_to_workerw(app: &AppHandle) {
             ex_style | (WS_EX_NOACTIVATE.0 as isize) | (WS_EX_TOOLWINDOW.0 as isize) | (WS_EX_TRANSPARENT.0 as isize);
         SetWindowLongPtrW(tauri_hwnd, GWL_EXSTYLE, desired_ex);
 
-        if let Some(workerw) = find_workerw() {
-            let _ = SetParent(tauri_hwnd, workerw);
+        if let Some(w_hwnd) = workerw {
+            let _ = SetParent(tauri_hwnd, w_hwnd);
         }
-
-        // Position covering the primary monitor in WorkerW virtual-desktop coordinate space
-        let vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
-        let vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-        let pw = GetSystemMetrics(SM_CXSCREEN).max(1280);
-        let ph = GetSystemMetrics(SM_CYSCREEN).max(720);
 
         let _ = SetWindowPos(
             tauri_hwnd,
             HWND::default(),
-            -vx,
-            -vy,
-            pw,
-            ph,
+            mx - vx,
+            my - vy,
+            mw.max(320),
+            mh.max(240),
             SWP_NOZORDER | SWP_NOACTIVATE,
         );
     }
@@ -236,13 +241,102 @@ fn attach_to_workerw(app: &AppHandle) {
     let _ = win.show();
 }
 
+fn attach_to_workerw(app: &AppHandle, mirror_all: bool) {
+    let Some(win) = app.get_webview_window("desktop_layer") else {
+        return;
+    };
+
+    let workerw = find_workerw();
+    let (vx, vy, pw, ph) = unsafe {
+        (
+            GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN),
+            GetSystemMetrics(SM_CXSCREEN).max(1280),
+            GetSystemMetrics(SM_CYSCREEN).max(720),
+        )
+    };
+
+    let monitors = win.available_monitors().unwrap_or_default();
+    if monitors.is_empty() {
+        attach_window_to_workerw_rect(&win, workerw, vx, vy, 0, 0, pw, ph);
+        return;
+    }
+
+    let primary = win.primary_monitor().ok().flatten();
+    let primary_pos = primary.as_ref().map(|m| (m.position().x, m.position().y));
+
+    // Order so primary monitor is index 0
+    let mut ordered = Vec::with_capacity(monitors.len());
+    for m in &monitors {
+        let pos = (m.position().x, m.position().y);
+        if Some(pos) == primary_pos && ordered.is_empty() {
+            ordered.insert(0, m.clone());
+        } else {
+            ordered.push(m.clone());
+        }
+    }
+
+    if let Some(m0) = ordered.first() {
+        let p = m0.position();
+        let s = m0.size();
+        attach_window_to_workerw_rect(&win, workerw, vx, vy, p.x, p.y, s.width as i32, s.height as i32);
+    }
+
+    let extra_count = if mirror_all { ordered.len().saturating_sub(1) } else { 0 };
+    for (idx, mon) in ordered.iter().skip(1).enumerate() {
+        let label = format!("desktop_layer_{}", idx + 1);
+        if mirror_all {
+            let sub_win = if let Some(existing) = app.get_webview_window(&label) {
+                Some(existing)
+            } else {
+                WebviewWindowBuilder::new(
+                    app,
+                    &label,
+                    WebviewUrl::App("desktop_layer.html".into()),
+                )
+                .title("Desktop Layer")
+                .decorations(false)
+                .transparent(true)
+                .always_on_top(false)
+                .skip_taskbar(true)
+                .resizable(false)
+                .shadow(false)
+                .focused(false)
+                .visible(false)
+                .build()
+                .ok()
+            };
+            if let Some(sw) = sub_win {
+                let p = mon.position();
+                let s = mon.size();
+                attach_window_to_workerw_rect(&sw, workerw, vx, vy, p.x, p.y, s.width as i32, s.height as i32);
+            }
+        }
+    }
+
+    // Hide any stale secondary windows beyond active count
+    for i in (extra_count + 1)..8 {
+        let label = format!("desktop_layer_{i}");
+        if let Some(sw) = app.get_webview_window(&label) {
+            let _ = sw.hide();
+        }
+    }
+}
+
 fn detach_from_workerw(app: &AppHandle) {
-    if let Some(win) = app.get_webview_window("desktop_layer") {
-        let _ = win.hide();
-        if let Some(tauri_hwnd) = get_hwnd(&win) {
-            unsafe {
-                let _ = SetParent(tauri_hwnd, HWND::default());
-                let _ = InvalidateRect(HWND::default(), None, true);
+    for idx in 0..8 {
+        let label = if idx == 0 {
+            "desktop_layer".to_string()
+        } else {
+            format!("desktop_layer_{idx}")
+        };
+        if let Some(win) = app.get_webview_window(&label) {
+            let _ = win.hide();
+            if let Some(tauri_hwnd) = get_hwnd(&win) {
+                unsafe {
+                    let _ = SetParent(tauri_hwnd, HWND::default());
+                    let _ = InvalidateRect(HWND::default(), None, true);
+                }
             }
         }
     }

@@ -245,8 +245,18 @@ export function setupGeneralSettings(appState, renderAllConfigUI, navigateToTab)
     saveGeneralPatch({ mixer_shortcut: combo });
   });
 
-  // Tour modal controls
-  document.getElementById("genTourBtn")?.addEventListener("click", openTourModal);
+  // Tour modal / First-Run Onboarding relaunch ("How to Use")
+  document.getElementById("genTourBtn")?.addEventListener("click", async () => {
+    if (isTauri) {
+      try {
+        await invoke("open_onboarding");
+        return;
+      } catch (err) {
+        console.error("Failed to open onboarding:", err);
+      }
+    }
+    openTourModal();
+  });
   document.getElementById("tourSkipBtn")?.addEventListener("click", closeTourModal);
   document.getElementById("tourPrevBtn")?.addEventListener("click", () => {
     if (tourIndex > 0) {

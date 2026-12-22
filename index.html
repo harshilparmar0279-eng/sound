@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/src/styles/theme.css" />
     <link rel="stylesheet" href="/src/styles/main.css" />
     <link rel="stylesheet" href="/src/styles/lyrics-engine.css" />
+    <link rel="stylesheet" href="/src/styles/widgets.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -1518,6 +1519,24 @@
                     <span class="ios-switch-thumb"></span>
                   </button>
                 </div>
+                <div class="settings-divider"></div>
+                <div class="settings-row">
+                  <div class="settings-row-left">
+                    <span class="settings-icon-box">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="13" height="10" rx="2" />
+                        <rect x="9" y="10" width="13" height="10" rx="2" />
+                      </svg>
+                    </span>
+                    <div class="settings-text">
+                      <span class="settings-title">Show on All Displays</span>
+                      <span class="settings-subtitle">Replicate Desktop and Beat Glow visuals across every connected monitor</span>
+                    </div>
+                  </div>
+                  <button class="ios-switch" id="desktopMirrorDisplaysSwitch" role="switch" aria-checked="true" aria-label="Show on All Displays" type="button">
+                    <span class="ios-switch-thumb"></span>
+                  </button>
+                </div>
               </div>
 
               <!-- B. SECTION: STYLE -->
@@ -1721,6 +1740,124 @@
                       </span>
                       <span class="lyrics-style-label">Terminal</span>
                     </button>
+
+                    <!-- 6. Branch -->
+                    <button class="lyrics-style-btn" data-lyrics-style="branch" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <line x1="4" y1="12" x2="20" y2="12" />
+                          <path d="M9 12c1.5-3.5 3-5 5-5" />
+                          <path d="M12 12c1.5 3.5 3 5 5 5" />
+                          <circle cx="14" cy="7" r="1.5" fill="currentColor" stroke="none" />
+                          <circle cx="17" cy="17" r="1.5" fill="currentColor" stroke="none" />
+                          <circle cx="20" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Branch</span>
+                    </button>
+
+                    <!-- 6. Messages -->
+                    <button class="lyrics-style-btn" data-lyrics-style="messages" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Messages</span>
+                    </button>
+
+                    <!-- 7. Ship -->
+                    <button class="lyrics-style-btn" data-lyrics-style="ship" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="5 6 19 4 17 18 5 16" />
+                          <line x1="8" y1="9.5" x2="15" y2="8.8" />
+                          <line x1="8" y1="13" x2="13.5" y2="12.5" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Ship</span>
+                    </button>
+
+                    <!-- 7. Spider -->
+                    <button class="lyrics-style-btn" data-lyrics-style="spider" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="10" r="2.2" fill="currentColor" stroke="none" />
+                          <path d="M12 12c2.2.8 2.4 3.6 0 5.4-2.4-1.8-2.2-4.6 0-5.4Z" fill="currentColor" stroke="none" />
+                          <path d="M10 10 6 6.5 4 8" />
+                          <path d="M9.8 11.2 5 10.5 3.5 13" />
+                          <path d="M10 12.6 6 15 4.8 18" />
+                          <path d="M10.5 13.8 8 17.5 7.5 20" />
+                          <path d="M14 10 18 6.5 20 8" />
+                          <path d="M14.2 11.2 19 10.5 20.5 13" />
+                          <path d="M14 12.6 18 15 19.2 18" />
+                          <path d="M13.5 13.8 16 17.5 16.5 20" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Spider</span>
+                    </button>
+
+                    <!-- 10. Wall -->
+                    <button class="lyrics-style-btn" data-lyrics-style="wall" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                          <line x1="4" y1="6" x2="20" y2="6" />
+                          <line x1="9" y1="10" x2="20" y2="10" />
+                          <line x1="4" y1="14" x2="15" y2="14" />
+                          <line x1="4" y1="18" x2="20" y2="18" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Wall</span>
+                    </button>
+
+                    <!-- 11. Collage -->
+                    <button class="lyrics-style-btn" data-lyrics-style="collage" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="4" y="5" width="10" height="7" rx="1.2" transform="rotate(-6 9 8.5)" />
+                          <rect x="10" y="11" width="10" height="8" rx="1.2" transform="rotate(5 15 15)" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Collage</span>
+                    </button>
+
+                    <!-- 12. Globe -->
+                    <button class="lyrics-style-btn" data-lyrics-style="globe" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="8.5" />
+                          <ellipse cx="12" cy="12" rx="4" ry="8.5" />
+                          <line x1="3.8" y1="12" x2="20.2" y2="12" />
+                          <path d="M5.2 7.5h13.6" />
+                          <path d="M5.2 16.5h13.6" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Globe</span>
+                    </button>
+
+                    <!-- 13. Fly-Through -->
+                    <button class="lyrics-style-btn" data-lyrics-style="fly-through" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M22 2 11 13" />
+                          <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Fly-Through</span>
+                    </button>
+
+                    <!-- 14. Code -->
+                    <button class="lyrics-style-btn" data-lyrics-style="code" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                          <line x1="3" y1="8.5" x2="21" y2="8.5" />
+                          <polyline points="10 12 7.5 14.5 10 17" />
+                          <polyline points="14 12 16.5 14.5 14 17" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Code</span>
+                    </button>
                   </div>
                 </div>
                 <p class="settings-caption">
@@ -1771,6 +1908,51 @@
                 <div class="settings-section-label">TEXT COLOR</div>
                 <div class="settings-card">
                   <div class="lyrics-colors-row" id="lyricsColorsRow"></div>
+                </div>
+              </div>
+
+              <!-- D2. SECTION: TEXT SIZE & FONT -->
+              <div class="settings-group">
+                <div class="settings-section-label">TEXT</div>
+                <div class="settings-card">
+                  <div class="settings-row col">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Text Size</span>
+                      <span class="slider-hint-text" id="lyricsTextSizeVal">100%</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsTextSizeSlider" type="range" min="60" max="160" step="2" value="100" aria-label="Text Size" />
+                    </div>
+                    <div class="slider-ends">
+                      <span>Smaller</span>
+                      <span>Larger</span>
+                    </div>
+                  </div>
+                  <div class="settings-divider"></div>
+                  <div class="settings-row">
+                    <div class="settings-row-left">
+                      <div class="row-icon-badge" aria-hidden="true">
+                        <span style="font-weight:700;font-size:12px;">Aa</span>
+                      </div>
+                      <div class="settings-text">
+                        <span class="settings-title">Font</span>
+                        <span class="settings-subtitle">Typeface used across lyric styles</span>
+                      </div>
+                    </div>
+                    <select class="dark-select" id="lyricsFontSelect" aria-label="Lyrics Font">
+                      <option value="Inter">Inter</option>
+                      <option value="SF Pro Display">SF Pro Display</option>
+                      <option value="Segoe UI">Segoe UI</option>
+                      <option value="Montserrat">Montserrat</option>
+                      <option value="Poppins">Poppins</option>
+                      <option value="Oswald">Oswald</option>
+                      <option value="Georgia">Georgia</option>
+                      <option value="Playfair Display">Playfair Display</option>
+                      <option value="JetBrains Mono">JetBrains Mono</option>
+                      <option value="Cascadia Mono">Cascadia Mono</option>
+                      <option value="System">System Default</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -2411,6 +2593,7 @@
                     </div>
                     <div class="seg-control" data-bg-seg="beat_glow_color_mode">
                       <button class="seg-btn" data-seg-val="album" type="button">From the Album</button>
+                      <button class="seg-btn" data-seg-val="rainbow" type="button">Rainbow</button>
                       <button class="seg-btn" data-seg-val="custom" type="button">My Own</button>
                     </div>
                   </div>
@@ -2898,6 +3081,12 @@
                 </p>
               </div>
             </div>
+          </section>
+
+          <!-- ==================== 9. WIDGETS PAGE ==================== -->
+          <section class="page-view" id="page-widgets">
+            <div class="settings-scroll" id="widgetsHubView"></div>
+            <div class="settings-scroll is-hidden" id="widgetsDetailView"></div>
           </section>
 
           <!-- PLACEHOLDER PAGE FOR OTHER TABS -->

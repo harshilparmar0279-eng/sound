@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capabilities for main, island, and lockscreen windows",
-  "windows": ["main", "island", "lockscreen", "desktop_layer", "tray_mixer", "sound_widget", "beat_glow", "keycap_pet"],
+  "windows": ["main", "island", "lockscreen", "desktop_layer", "tray_mixer", "sound_widget", "beat_glow", "keycap_pet", "onboarding", "widgets_overlay"],
   "permissions": [
     "core:default",
     "core:window:default",

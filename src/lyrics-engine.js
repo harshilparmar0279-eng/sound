@@ -1,8 +1,18 @@
 import { renderLiveSceneFrame } from "./live-scenes.js";
+import { getLyricsTextScale, resolveLyricsFontStack } from "./lyrics-font.js";
 import { BigWordsEngine } from "./big-words-engine.js";
 import { LensEngine } from "./lens-engine.js";
 import { CoverLiquidGlass } from "./cover_liquid_glass.js";
 import { StarsEngine } from "./stars-engine.js";
+import { MessagesEngine } from "./messages_lyrics.js";
+import { SpiderEngine } from "./spider_lyrics.js";
+import { WallEngine } from "./wall_lyrics.js";
+import { ShipEngine } from "./ship_lyrics.js";
+import { BranchEngine } from "./branch_lyrics.js";
+import { CollageEngine } from "./collage_lyrics.js";
+import { GlobeEngine } from "./globe_lyrics.js";
+import { FlyThroughEngine } from "./flythrough_lyrics.js";
+import { CodeEngine } from "./code_lyrics.js";
 
 const SAMPLE_LINES_RAW = [
   { time_ms: 0, end_ms: 3400, text: "Let the needle find the song" },
@@ -11,7 +21,7 @@ const SAMPLE_LINES_RAW = [
   { time_ms: 10200, end_ms: 13600, text: "Turn the lights down low" },
 ];
 
-function buildInterpolatedLine(timeMs, endMs, text) {
+export function buildInterpolatedLine(timeMs, endMs, text) {
   const tokens = text.split(/\s+/).filter(Boolean);
   const totalWeight = tokens.reduce((acc, w) => acc + w.length + 1, 0) || 1;
   const dur = Math.max(400, endMs - timeMs);
@@ -209,6 +219,15 @@ export class LyricsRenderer {
     this.bigWordsEngine = new BigWordsEngine(this.contentEl, isPreview);
     this.lensEngine = new LensEngine(this.contentEl, isPreview);
     this.starsEngine = new StarsEngine(this.contentEl, isPreview);
+    this.messagesEngine = new MessagesEngine(this.contentEl, isPreview);
+    this.spiderEngine = new SpiderEngine(this.contentEl, isPreview);
+    this.wallEngine = new WallEngine(this.contentEl, isPreview);
+    this.shipEngine = new ShipEngine(this.contentEl, isPreview);
+    this.branchEngine = new BranchEngine(this.contentEl, isPreview);
+    this.collageEngine = new CollageEngine(this.contentEl, isPreview);
+    this.globeEngine = new GlobeEngine(this.contentEl, isPreview);
+    this.flyThroughEngine = new FlyThroughEngine(this.contentEl, isPreview);
+    this.codeEngine = new CodeEngine(this.contentEl, isPreview);
   }
 
   updateArtwork(thumbnailUrl) {
@@ -272,10 +291,15 @@ export class LyricsRenderer {
     const lensBg = isLightBg ? "rgba(17, 24, 39, 0.12)" : "rgba(255, 255, 255, 0.15)";
     const lensBorder = isLightBg ? "rgba(17, 24, 39, 0.22)" : "rgba(255, 255, 255, 0.32)";
 
+    const textScale = getLyricsTextScale(config);
+    const fontStack = resolveLyricsFontStack(config.lyrics_font);
     this.stageEl.style.setProperty("--le-text", textColor);
     this.stageEl.style.setProperty("--le-muted", mutedColor);
     this.stageEl.style.setProperty("--le-lens-bg", lensBg);
     this.stageEl.style.setProperty("--le-lens-border", lensBorder);
+    this.stageEl.style.setProperty("--le-text-scale", textScale.toFixed(3));
+    this.stageEl.style.setProperty("--le-font", fontStack);
+    this.stageEl.style.fontFamily = fontStack;
 
     // Cover Liquid Glass WebGL2 shader background
     if (bg === "cover" && this.coverLiquid) {
@@ -341,6 +365,15 @@ export class LyricsRenderer {
     if (style === "big-words") {
       this.lensEngine.reset();
       this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
       this.lastSignature = "";
       this.bigWordsEngine.render({
         stageRect: this.stageEl.getBoundingClientRect(),
@@ -361,6 +394,15 @@ export class LyricsRenderer {
     if (style === "lens") {
       this.bigWordsEngine.reset();
       this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
       this.lastSignature = "";
       this.lensEngine.render({
         stageRect: this.stageEl.getBoundingClientRect(),
@@ -381,6 +423,15 @@ export class LyricsRenderer {
     if (style === "stars") {
       this.bigWordsEngine.reset();
       this.lensEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
       this.lastSignature = "";
       this.starsEngine.render({
         stageRect: this.stageEl.getBoundingClientRect(),
@@ -400,11 +451,242 @@ export class LyricsRenderer {
       return;
     }
 
+    if (style === "messages") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.messagesEngine.render({
+        activeLines,
+        positionMs,
+        config,
+        isLightBg,
+        albumRgb: this.albumRgb,
+        thumbnailUrl,
+      });
+      return;
+    }
+
+    if (style === "spider") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.spiderEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+      });
+      return;
+    }
+
+    if (style === "wall") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.wallEngine.render({
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+      });
+      return;
+    }
+
+    if (style === "ship") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.shipEngine.render({
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+        fft,
+      });
+      return;
+    }
+
+    if (style === "branch") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.branchEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+      });
+      return;
+    }
+
+    if (style === "collage") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.collageEngine.render({
+        activeLines,
+        positionMs,
+        config,
+        isLightBg,
+        albumRgb: this.albumRgb,
+        thumbnailUrl,
+        trackTitle,
+      });
+      return;
+    }
+
+    if (style === "globe") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.flyThroughEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.globeEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+      });
+      return;
+    }
+
+    if (style === "fly-through") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.codeEngine.reset();
+      this.lastSignature = "";
+      this.flyThroughEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        textColor,
+        isLightBg,
+        fft,
+      });
+      return;
+    }
+
+    if (style === "code") {
+      this.bigWordsEngine.reset();
+      this.lensEngine.reset();
+      this.starsEngine.reset();
+      this.messagesEngine.reset();
+      this.spiderEngine.reset();
+      this.wallEngine.reset();
+      this.shipEngine.reset();
+      this.branchEngine.reset();
+      this.collageEngine.reset();
+      this.globeEngine.reset();
+      this.flyThroughEngine.reset();
+      this.lastSignature = "";
+      this.codeEngine.render({
+        activeLines,
+        positionMs,
+        nowMs: performance.now(),
+        config,
+        isLightBg,
+      });
+      return;
+    }
+
     this.bigWordsEngine.reset();
     this.lensEngine.reset();
     this.starsEngine.reset();
+    this.messagesEngine.reset();
+    this.spiderEngine.reset();
+    this.wallEngine.reset();
+    this.shipEngine.reset();
+    this.branchEngine.reset();
+    this.collageEngine.reset();
+    this.globeEngine.reset();
+    this.flyThroughEngine.reset();
+    this.codeEngine.reset();
 
-    const sig = `${style}|${bg}|${textColor}|${lineIdx}|${wordIdx}|${config.lyrics_scatter}|${config.lyrics_tilt}|${config.lyrics_glass}|${config.lyrics_pictures}`;
+    const sig = `${style}|${bg}|${textColor}|${lineIdx}|${wordIdx}|${config.lyrics_scatter}|${config.lyrics_tilt}|${config.lyrics_glass}|${config.lyrics_pictures}|${config.lyrics_text_size}|${config.lyrics_font}`;
     if (sig === this.lastSignature && style !== "terminal") {
       return;
     }

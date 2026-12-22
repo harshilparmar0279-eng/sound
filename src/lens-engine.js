@@ -1,4 +1,5 @@
 import { CoverMaskCache } from "./cover-mask-helper.js";
+import { getLyricsTextScale, resolveLyricsFontStack } from "./lyrics-font.js";
 
 const FONT_STACK = `"Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Nirmala UI", system-ui, -apple-system, sans-serif`;
 const TRANSITION_MS = 175;
@@ -418,11 +419,13 @@ export class LensEngine {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
+    const textScale = getLyricsTextScale(config);
+    const activeFontStack = resolveLyricsFontStack(config?.lyrics_font);
     const heroRefPx = clamp(
       Math.min(w * 0.17, h * 0.32),
       this.isPreview ? 21 : 50,
       this.isPreview ? 46 : 196
-    );
+    ) * textScale;
     const centerY = h * 0.5;
     const topY = centerY - heroRefPx * 0.86;
     const botY = centerY + heroRefPx * 0.9;
@@ -451,7 +454,7 @@ export class LensEngine {
       return base * 0.8;
     };
 
-    const dimKey = `${w}x${h}`;
+    const dimKey = `${w}x${h}|${activeFontStack}`;
     if (dimKey !== this.fitCacheDim) {
       this.fitCacheDim = dimKey;
       this.fitCache.clear();
@@ -462,7 +465,7 @@ export class LensEngine {
       const key = `${wordStr}|${desiredPx.toFixed(1)}|${fontWeight}|${isItalic ? 1 : 0}|${maxW.toFixed(0)}`;
       const cached = this.fitCache.get(key);
       if (cached !== undefined) return cached;
-      ctx.font = `${isItalic ? "italic " : ""}${fontWeight} ${desiredPx.toFixed(1)}px ${FONT_STACK}`;
+      ctx.font = `${isItalic ? "italic " : ""}${fontWeight} ${desiredPx.toFixed(1)}px ${activeFontStack}`;
       const width = ctx.measureText(wordStr).width;
       const fitted = width <= maxW || width <= 1 ? desiredPx : desiredPx * (maxW / width);
       if (this.fitCache.size > 240) this.fitCache.clear();
@@ -518,7 +521,7 @@ export class LensEngine {
     }) => {
       if (!text || alpha <= 0.01) return;
 
-      ctx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${FONT_STACK}`;
+      ctx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${activeFontStack}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
@@ -545,7 +548,7 @@ export class LensEngine {
           if (gAlpha <= 0.01) continue;
 
           wordCtx.save();
-          wordCtx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${FONT_STACK}`;
+          wordCtx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${activeFontStack}`;
           wordCtx.textAlign = "center";
           wordCtx.textBaseline = "middle";
           wordCtx.globalAlpha = gAlpha;
@@ -585,7 +588,7 @@ export class LensEngine {
 
       // Crisp foreground word (optical softness handled on GPU for zero CPU lag)
       wordCtx.save();
-      wordCtx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${FONT_STACK}`;
+      wordCtx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${activeFontStack}`;
       wordCtx.textAlign = "center";
       wordCtx.textBaseline = "middle";
       wordCtx.globalAlpha = clamp(alpha, 0, 1);

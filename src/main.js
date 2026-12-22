@@ -25,6 +25,7 @@ import {
   setupGeneralSettings,
 } from "./general-settings.js";
 import { renderKeysSettings, setupKeysSettings } from "./keys-settings.js";
+import { renderWidgetsSettings, setupWidgetsSettings } from "./widgets-settings.js";
 
 const isTauri = Boolean(window.__TAURI_INTERNALS__);
 
@@ -94,10 +95,13 @@ const state = {
     desktop_style: "turntable",
     desktop_live_scene: "light-wall",
     desktop_live_keep_when_idle: true,
+    mirror_all_displays: true,
     lyrics_style: "lines",
     lyrics_bg: "black",
     lyrics_color: "#ffffff",
     lyrics_accent_color: "rgba(255, 255, 255, 0.42)",
+    lyrics_text_size: 100,
+    lyrics_font: "Inter",
     lyrics_scatter: 40,
     lyrics_tilt: 35,
     lyrics_glass: 50,
@@ -147,6 +151,8 @@ const state = {
     pet_x: 85,
     pet_y: 72,
     pet_best_wpm: 0,
+    widgets: {},
+    widgets_snap_to_grid: true,
   },
   media: {
     is_active: false,
@@ -309,6 +315,7 @@ function renderAllConfigUI() {
   renderGeneralSettings(state.config, state.media);
   renderKeysSettings(state.config);
   renderLockScreenSettings(state.config, state.media);
+  renderWidgetsSettings(state.config);
   syncAllRangeFills();
   syncMainFftDemand();
 }
@@ -329,6 +336,7 @@ function setupSidebarNavigation() {
   const generalPage = document.getElementById("page-general");
   const keysPage = document.getElementById("page-keys");
   const lockScreenPage = document.getElementById("page-lock-screen");
+  const widgetsPage = document.getElementById("page-widgets");
   const placeholderPage = document.getElementById("page-placeholder");
   const headerTitle = document.getElementById("headerTitle");
   const headerIcon = document.getElementById("headerIcon");
@@ -345,6 +353,7 @@ function setupSidebarNavigation() {
     "lock-screen",
     "general",
     "keys",
+    "widgets",
   ]);
 
   navItems.forEach((btn) => {
@@ -371,6 +380,7 @@ function setupSidebarNavigation() {
       generalPage?.classList.toggle("active", tab === "general");
       keysPage?.classList.toggle("active", tab === "keys");
       lockScreenPage.classList.toggle("active", tab === "lock-screen");
+      widgetsPage?.classList.toggle("active", tab === "widgets");
       const isPlaceholder = !dedicatedTabs.has(tab);
       placeholderPage.classList.toggle("active", isPlaceholder);
 
@@ -564,6 +574,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupGeneralSettings(state, renderAllConfigUI, navigateToTab);
   setupKeysSettings(state, renderAllConfigUI);
   setupLockScreenSettings(state, renderAllConfigUI);
+  setupWidgetsSettings(state, renderAllConfigUI, navigateToTab);
   setupMediaControls();
   setupWindowControls();
   document.addEventListener("input", (e) => {

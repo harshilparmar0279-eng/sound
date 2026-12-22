@@ -12,18 +12,22 @@ mod discord_rpc;
 mod display;
 mod island;
 mod keys;
+mod launcher;
 mod lockscreen;
 mod lyrics;
 mod media;
 mod mixer_shortcut;
 mod moments;
 mod notifications;
+mod onboarding;
 mod performance;
 mod power;
 mod screensaver;
+mod stats;
 mod system_stats;
 mod tray;
 mod weather;
+mod widgets_backend;
 
 use audio_fft::{start_audio_fft_worker, AudioFftController};
 use audio_mixer::start_audio_mixer_worker;
@@ -323,6 +327,14 @@ fn mutate_and_broadcast(
         desktop_ctrl,
         power_ctrl,
     );
+    if let Some(w_ctrl) = app.try_state::<widgets_backend::WidgetsOverlayController>() {
+        w_ctrl.sync_from_config(&updated);
+    }
+    if let Some(sys_ctrl) = app.try_state::<system_stats::SystemStatsController>() {
+        let sys_on = updated.widgets.get("system").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false)
+            || updated.widgets.get("live_text").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false);
+        sys_ctrl.set_active(sys_on);
+    }
     Ok(updated)
 }
 
@@ -512,14 +524,36 @@ fn main() {
             let mixer_shortcut_ctrl = start_mixer_shortcut_controller(handle.clone(), &cfg);
             let discord_ctrl = start_discord_rpc_worker(cfg.discord_rpc_enabled, &m_state);
             let keys_ctrl = start_keys_worker(handle.clone(), &cfg);
+            let widgets_ctrl = widgets_backend::start_widgets_overlay_worker(handle.clone(), &cfg);
+            let sys_on_boot = cfg.widgets.get("system").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false)
+                || cfg.widgets.get("live_text").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false);
+            stats_ctrl.set_active(sys_on_boot);
+            let listening_stats_ctrl = stats::ListeningStatsController::new(handle.clone());
+
+            let stats_tick_handle = handle.clone();
+            std::thread::Builder::new()
+                .name("listening-stats-ticker".to_string())
+                .spawn(move || loop {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    if let (Some(mc), Some(sc)) = (
+                        stats_tick_handle.try_state::<MediaController>(),
+                        stats_tick_handle.try_state::<stats::ListeningStatsController>(),
+                    ) {
+                        sc.tick_media(&mc.get_state());
+                    }
+                })
+                .ok();
 
             autostart::sync_autostart(cfg.open_at_login);
             apply_window_look(&handle, &cfg.general_look);
             if let Some(main_win) = handle.get_webview_window("main") {
                 let _ = main_win.set_icon(crate::tray::build_app_brand_icon(64));
-                if std::env::args().any(|a| a == "--minimized") {
+                if !cfg.onboarding_completed || std::env::args().any(|a| a == "--minimized") {
                     let _ = main_win.hide();
                 }
+            }
+            if !cfg.onboarding_completed {
+                onboarding::show_onboarding_window(&handle);
             }
 
             let lyrics_svc = LyricsService::new();
@@ -541,6 +575,8 @@ fn main() {
             app.manage(mixer_shortcut_ctrl);
             app.manage(discord_ctrl);
             app.manage(keys_ctrl);
+            app.manage(widgets_ctrl);
+            app.manage(listening_stats_ctrl);
             app.manage(lockscreen_ctrl);
             app.manage(desktop_ctrl);
             app.manage(power_ctrl);
@@ -598,6 +634,21 @@ fn main() {
             performance::get_performance_profile,
             keys::preview_key_sound,
             keys::update_keycap_pet_position,
+            onboarding::detect_installed_players,
+            onboarding::resize_onboarding,
+            onboarding::open_onboarding,
+            onboarding::finish_onboarding,
+            stats::get_listening_stats,
+            widgets_backend::load_widget_notes,
+            widgets_backend::save_widget_notes,
+            widgets_backend::get_wireless_batteries,
+            widgets_backend::pick_app_executable,
+            widgets_backend::launch_desktop_app,
+            widgets_backend::start_widget_move_mode,
+            widgets_backend::stop_widget_move_mode,
+            launcher::scan_start_menu_apps,
+            launcher::pick_launcher_file,
+            launcher::pick_launcher_folder,
             quit_app,
         ])
         .run(tauri::generate_context!())
@@ -632,10 +683,22 @@ fn perform_clean_shutdown(app: &AppHandle) {
         "sound_widget",
         "tray_mixer",
         "keycap_pet",
+        "onboarding",
+        "widgets_overlay",
     ] {
         if let Some(win) = app.get_webview_window(label) {
             let _ = win.hide();
             let _ = win.close();
+        }
+    }
+
+    for idx in 1..8 {
+        for prefix in ["desktop_layer_", "beat_glow_"] {
+            let label = format!("{prefix}{idx}");
+            if let Some(win) = app.get_webview_window(&label) {
+                let _ = win.hide();
+                let _ = win.close();
+            }
         }
     }
 

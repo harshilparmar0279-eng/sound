@@ -1,5 +1,74 @@
 import { invoke } from "@tauri-apps/api/core";
-import { LyricsRenderer, SAMPLE_DURATION_MS, SAMPLE_SYNCED_LYRICS } from "./lyrics-engine.js";
+import {
+  buildInterpolatedLine,
+  LyricsRenderer,
+  SAMPLE_DURATION_MS,
+  SAMPLE_SYNCED_LYRICS,
+} from "./lyrics-engine.js";
+import {
+  SAMPLE_MESSAGES_DURATION_MS,
+  SAMPLE_MESSAGES_RAW,
+} from "./messages_lyrics.js";
+import {
+  SAMPLE_SPIDER_DURATION_MS,
+  SAMPLE_SPIDER_RAW,
+} from "./spider_lyrics.js";
+import {
+  SAMPLE_WALL_DURATION_MS,
+  SAMPLE_WALL_RAW,
+} from "./wall_lyrics.js";
+import {
+  SAMPLE_SHIP_DURATION_MS,
+  SAMPLE_SHIP_RAW,
+} from "./ship_lyrics.js";
+import {
+  SAMPLE_BRANCH_DURATION_MS,
+  SAMPLE_BRANCH_RAW,
+} from "./branch_lyrics.js";
+import {
+  SAMPLE_COLLAGE_DURATION_MS,
+  SAMPLE_COLLAGE_RAW,
+} from "./collage_lyrics.js";
+import {
+  SAMPLE_GLOBE_DURATION_MS,
+  SAMPLE_GLOBE_RAW,
+} from "./globe_lyrics.js";
+import {
+  SAMPLE_FLYTHROUGH_DURATION_MS,
+  SAMPLE_FLYTHROUGH_RAW,
+} from "./flythrough_lyrics.js";
+import {
+  SAMPLE_CODE_DURATION_MS,
+  SAMPLE_CODE_RAW,
+} from "./code_lyrics.js";
+
+const SAMPLE_MESSAGES_LYRICS = SAMPLE_MESSAGES_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_SPIDER_LYRICS = SAMPLE_SPIDER_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_WALL_LYRICS = SAMPLE_WALL_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_SHIP_LYRICS = SAMPLE_SHIP_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_BRANCH_LYRICS = SAMPLE_BRANCH_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_COLLAGE_LYRICS = SAMPLE_COLLAGE_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_GLOBE_LYRICS = SAMPLE_GLOBE_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_FLYTHROUGH_LYRICS = SAMPLE_FLYTHROUGH_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_CODE_LYRICS = SAMPLE_CODE_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
 
 const isTauri = Boolean(window.__TAURI_INTERNALS__);
 
@@ -61,20 +130,83 @@ export function renderLyricsSettings(config) {
     btn.classList.toggle("selected", btn.dataset.lyricsColor === (config.lyrics_color || "#ffffff"));
   });
 
+  // Text Size & Font
+  const textSizeVal = Math.min(160, Math.max(60, Number(config.lyrics_text_size ?? 100)));
+  const textSizeSlider = document.getElementById("lyricsTextSizeSlider");
+  const textSizeLabel = document.getElementById("lyricsTextSizeVal");
+  if (textSizeSlider) {
+    textSizeSlider.value = String(textSizeVal);
+    updateBlueSliderFill(textSizeSlider, 60, 160, textSizeVal);
+  }
+  if (textSizeLabel) {
+    textSizeLabel.textContent = `${textSizeVal}%`;
+  }
+  const fontSelect = document.getElementById("lyricsFontSelect");
+  if (fontSelect) {
+    fontSelect.value = config.lyrics_font || "Inter";
+  }
+
   // Conditional MOVEMENT section
   const movementGroup = document.getElementById("lyricsMovementGroup");
-  const hideMovement = style === "lines" || style === "terminal";
+  const hideMovement =
+    style === "lines" || style === "terminal" || style === "messages" || style === "wall";
   movementGroup?.classList.toggle("is-hidden", hideMovement);
 
-  document.getElementById("lyricsScatterRow")?.classList.toggle("is-hidden", hideMovement);
-  document.getElementById("lyricsTiltRow")?.classList.toggle(
+  const scatterRow = document.getElementById("lyricsScatterRow");
+  scatterRow?.classList.toggle("is-hidden", hideMovement || style === "collage" || style === "code");
+  const scatterTitle = scatterRow?.querySelector(".settings-title");
+  const scatterHint = scatterRow?.querySelector(".slider-hint-text");
+  if (scatterTitle) {
+    scatterTitle.textContent =
+      style === "spider" || style === "branch"
+        ? "Spread"
+        : style === "globe"
+        ? "Size"
+        : "Scatter";
+  }
+  if (scatterHint) {
+    scatterHint.textContent =
+      style === "spider"
+        ? "How wide the web reaches"
+        : style === "branch"
+        ? "How far branches reach from the line"
+        : style === "globe"
+        ? "How large the globe fills the screen"
+        : style === "fly-through"
+        ? "How far words stray from the flight path"
+        : "How far words stray from the middle";
+  }
+  const tiltRow = document.getElementById("lyricsTiltRow");
+  tiltRow?.classList.toggle(
     "is-hidden",
-    style !== "big-words" && style !== "lens"
+    style !== "big-words" &&
+      style !== "lens" &&
+      style !== "ship" &&
+      style !== "collage" &&
+      style !== "fly-through" &&
+      style !== "code"
   );
+  const tiltHint = tiltRow?.querySelector(".slider-hint-text");
+  if (tiltHint) {
+    tiltHint.textContent =
+      style === "ship"
+        ? "How much the wall drifts in 3D"
+        : style === "collage"
+        ? "How much the cutouts lean"
+        : style === "fly-through"
+        ? "How much words lean as you fly past"
+        : style === "code"
+        ? "How much the 3D editor camera angles"
+        : "How much they lean";
+  }
   document.getElementById("lyricsGlassRow")?.classList.toggle("is-hidden", style !== "lens");
   document.getElementById("lyricsPicturesRow")?.classList.toggle(
     "is-hidden",
-    style !== "big-words" && style !== "lens"
+    style !== "big-words" &&
+      style !== "lens" &&
+      style !== "branch" &&
+      style !== "globe" &&
+      style !== "fly-through"
   );
   const showCoverInside =
     (style === "big-words" || style === "lens" || style === "stars") &&
@@ -197,18 +329,66 @@ function startLyricsPreviewLoop(state) {
 
     const m = state.media;
     const useLive = Boolean(m?.is_active && previewLyricsData?.found);
+    const activeStyle = state.config.lyrics_style || "lines";
+    const isMessagesPreview = !useLive && activeStyle === "messages";
+    const isSpiderPreview = !useLive && activeStyle === "spider";
+    const isWallPreview = !useLive && activeStyle === "wall";
+    const isShipPreview = !useLive && activeStyle === "ship";
+    const isBranchPreview = !useLive && activeStyle === "branch";
+    const isCollagePreview = !useLive && activeStyle === "collage";
+    const isGlobePreview = !useLive && activeStyle === "globe";
+    const isFlyPreview = !useLive && activeStyle === "fly-through";
+    const isCodePreview = !useLive && activeStyle === "code";
     let posMs;
     if (useLive) {
       posMs = m.position_ms || 0;
       if (m.is_playing) posMs += Date.now() - state.lastMediaSyncTime;
       if (m.duration_ms > 0) posMs = Math.min(posMs, m.duration_ms);
+    } else if (isMessagesPreview) {
+      posMs = ts % SAMPLE_MESSAGES_DURATION_MS;
+    } else if (isSpiderPreview) {
+      posMs = ts % SAMPLE_SPIDER_DURATION_MS;
+    } else if (isWallPreview) {
+      posMs = ts % SAMPLE_WALL_DURATION_MS;
+    } else if (isShipPreview) {
+      posMs = ts % SAMPLE_SHIP_DURATION_MS;
+    } else if (isBranchPreview) {
+      posMs = ts % SAMPLE_BRANCH_DURATION_MS;
+    } else if (isCollagePreview) {
+      posMs = ts % SAMPLE_COLLAGE_DURATION_MS;
+    } else if (isGlobePreview) {
+      posMs = ts % SAMPLE_GLOBE_DURATION_MS;
+    } else if (isFlyPreview) {
+      posMs = ts % SAMPLE_FLYTHROUGH_DURATION_MS;
+    } else if (isCodePreview) {
+      posMs = ts % SAMPLE_CODE_DURATION_MS;
     } else {
       posMs = ts % SAMPLE_DURATION_MS;
     }
 
     previewRenderer.render({
       config: state.config,
-      lines: useLive ? previewLyricsData.synced : SAMPLE_SYNCED_LYRICS,
+      lines: useLive
+        ? previewLyricsData.synced
+        : isMessagesPreview
+        ? SAMPLE_MESSAGES_LYRICS
+        : isSpiderPreview
+        ? SAMPLE_SPIDER_LYRICS
+        : isWallPreview
+        ? SAMPLE_WALL_LYRICS
+        : isShipPreview
+        ? SAMPLE_SHIP_LYRICS
+        : isBranchPreview
+        ? SAMPLE_BRANCH_LYRICS
+        : isCollagePreview
+        ? SAMPLE_COLLAGE_LYRICS
+        : isGlobePreview
+        ? SAMPLE_GLOBE_LYRICS
+        : isFlyPreview
+        ? SAMPLE_FLYTHROUGH_LYRICS
+        : isCodePreview
+        ? SAMPLE_CODE_LYRICS
+        : SAMPLE_SYNCED_LYRICS,
       plain: useLive ? previewLyricsData.plain : null,
       positionMs: posMs,
       timeSec: ts / 1000,
@@ -286,6 +466,11 @@ export function setupLyricsSettings(state, onLocalConfigUpdated) {
       patchConfig({ [key]: val });
     });
   };
+  bindSlider("lyricsTextSizeSlider", "lyrics_text_size", 60, 160);
+  document.getElementById("lyricsFontSelect")?.addEventListener("change", (e) => {
+    patchConfig({ lyrics_font: e.target.value || "Inter" });
+  });
+
   bindSlider("lyricsScatterSlider", "lyrics_scatter");
   bindSlider("lyricsTiltSlider", "lyrics_tilt");
   bindSlider("lyricsGlassSlider", "lyrics_glass");

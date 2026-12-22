@@ -1,0 +1,676 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", -apple-system, sans-serif;
+  color: #f5f5f7;
+  user-select: none;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.onb-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 20px 22px 18px;
+  border-radius: 0 0 28px 28px;
+  background: rgba(12, 12, 14, 0.95);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: none;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition:
+    background-color 0.26s ease,
+    backdrop-filter 0.26s ease,
+    border-color 0.26s ease;
+}
+
+.onb-shell.glass-on {
+  background: rgba(14, 17, 26, 0.94);
+  backdrop-filter: blur(34px) saturate(185%);
+  -webkit-backdrop-filter: blur(34px) saturate(185%);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.onb-shell.glass-off {
+  background: rgba(10, 10, 12, 0.98);
+  backdrop-filter: blur(10px);
+}
+
+.onb-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.onb-close-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.onb-close-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.onb-step {
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  gap: 14px;
+  animation: onbFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.onb-step.active {
+  display: flex;
+}
+
+@keyframes onbFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.onb-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 26px;
+}
+
+.onb-title {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.onb-subtitle {
+  font-size: 13px;
+  color: #9ca3af;
+  line-height: 1.35;
+}
+
+.onb-subtitle.center {
+  text-align: center;
+}
+
+.onb-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.onb-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.onb-dots .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.onb-dots .dot.active {
+  background: #ffffff;
+}
+
+/* Step 1: Hello animation */
+.onb-hello-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.onb-hello-svg {
+  width: 190px;
+  height: 66px;
+}
+
+.onb-hello-path {
+  stroke-dasharray: 820;
+  stroke-dashoffset: 820;
+  animation: onbDrawHello 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes onbDrawHello {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Step 2: Connect your music */
+.onb-player-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.onb-player-card {
+  height: 88px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.onb-player-card:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.onb-player-card.selected {
+  background: #0a84ff;
+  border-color: #389bff;
+  color: #ffffff;
+}
+
+.onb-player-card.is-unavailable {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.onb-player-ico svg {
+  width: 24px;
+  height: 24px;
+}
+
+.onb-player-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Step 3: Glass */
+.onb-glass-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.onb-glass-card {
+  height: 76px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.onb-glass-card.selected {
+  background: #0a84ff;
+  border-color: #389bff;
+  color: #ffffff;
+}
+
+/* Step 4 & 7: Mini Island Preview */
+.onb-island-stage {
+  flex: 1;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.onb-mini-island {
+  width: 100%;
+  max-width: 270px;
+  border-radius: 20px;
+  background: #050507;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 12px 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.onb-mini-island.compact-tour {
+  max-width: 100%;
+  padding: 10px 14px;
+}
+
+.onb-mi-compact {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.onb-mini-island:not(.is-expanded):not(.compact-tour) {
+  max-width: 146px;
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.onb-mini-island:not(.is-expanded):not(.compact-tour) .onb-mi-compact {
+  display: flex;
+}
+
+.onb-mini-island:not(.is-expanded):not(.compact-tour) .onb-mi-full {
+  display: none;
+}
+
+.onb-mi-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.onb-mi-art {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f97316, #ec4899 55%, #6366f1);
+  flex-shrink: 0;
+}
+
+.onb-mi-art.small {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.onb-mi-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.onb-mi-song {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.onb-mi-artist {
+  font-size: 11px;
+  color: #a1a1aa;
+}
+
+.onb-mi-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.onb-mi-bars i {
+  display: block;
+  width: 2.5px;
+  border-radius: 2px;
+  background: #f59e0b;
+  animation: onbBar 0.8s ease-in-out infinite alternate;
+}
+
+.onb-mi-bars i:nth-child(2) { animation-delay: 0.18s; }
+.onb-mi-bars i:nth-child(3) { animation-delay: 0.36s; }
+.onb-mi-bars i:nth-child(4) { animation-delay: 0.52s; }
+
+@keyframes onbBar {
+  from { height: 4px; }
+  to { height: 14px; }
+}
+
+.onb-mi-scrub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+  font-size: 10px;
+  color: #8e8e93;
+}
+
+.onb-mi-track {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.onb-mi-fill {
+  width: 38%;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 999px;
+}
+
+.onb-mi-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  font-size: 14px;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+/* Step 5: Desktop Preview & Toggles */
+.onb-desktop-preview {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, #14532d, #0f172a);
+}
+
+.onb-dp-wall {
+  position: absolute;
+  inset: -8px;
+  background-size: cover;
+  background-position: center;
+  background-image: radial-gradient(circle at 50% 28%, rgba(163, 230, 53, 0.55), transparent 60%),
+    linear-gradient(135deg, #166534 0%, #064e3b 55%, #090d16 100%);
+  transition: transform 0.15s ease-out;
+}
+
+.onb-dp-clock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.onb-dp-day {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.onb-dp-time {
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.05;
+}
+
+.onb-dp-player {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgba(12, 12, 16, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.onb-dp-p-art {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #f97316, #ec4899);
+}
+
+.onb-dp-p-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.onb-dp-p-txt small {
+  font-size: 7.5px;
+  color: #a1a1aa;
+}
+
+.onb-list-card {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.onb-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.onb-list-row:last-child {
+  border-bottom: none;
+}
+
+.onb-row-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.onb-row-left svg {
+  width: 16px;
+  height: 16px;
+  color: #a1a1aa;
+}
+
+/* iOS Switch */
+.onb-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  border: none;
+  background: #39393f;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.onb-switch.is-on {
+  background: #0a84ff;
+}
+
+.onb-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.onb-switch.is-on .onb-switch-thumb {
+  transform: translateX(18px);
+}
+
+/* Step 6: Extras */
+.onb-extras-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.onb-extra-pill {
+  height: 50px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #1c1c20;
+  color: #d4d4d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.onb-extra-pill svg {
+  width: 16px;
+  height: 16px;
+}
+
+.onb-extra-pill.is-on {
+  background: #0a84ff;
+  border-color: #389bff;
+  color: #ffffff;
+}
+
+.onb-login-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Step 7: Tips */
+.onb-tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.onb-tip-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #d4d4d8;
+}
+
+.onb-tip-item svg {
+  width: 15px;
+  height: 15px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+/* Step 8: Done */
+.onb-done-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: auto 0;
+}
+
+.onb-seal {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  animation: onbSealPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes onbSealPop {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Bottom Action Buttons */
+.onb-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: auto;
+}
+
+.onb-actions.single {
+  grid-template-columns: 1fr;
+}
+
+.onb-btn {
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.onb-btn:active {
+  transform: scale(0.98);
+}
+
+.onb-btn.primary {
+  background: #0a84ff;
+  color: #ffffff;
+}
+
+.onb-btn.primary:hover {
+  background: #1f8fff;
+}
+
+.onb-btn.secondary {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+}
+
+.onb-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.2);
+}

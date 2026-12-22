@@ -1,5 +1,6 @@
 import { pickSectionTemplate } from "./constellations.js";
 import { CoverMaskCache } from "./cover-mask-helper.js";
+import { getLyricsTextScale, resolveLyricsFontStack } from "./lyrics-font.js";
 
 const EDGE_DRAW_MS = 240;
 const STAR_FLARE_MS = 240;
@@ -810,12 +811,14 @@ export class StarsEngine {
     }
 
     // 4. Revealed Star Nodes (0..k) + Active Word Magnification & Past Word Minimization
-    const heroFontPx = this.isPreview
+    const textScale = getLyricsTextScale(config);
+    const activeFontStack = resolveLyricsFontStack(config?.lyrics_font);
+    const heroFontPx = (this.isPreview
       ? clamp(Math.round(h * 0.125), 14, 17)
-      : clamp(Math.round(w * 0.025), 32, 40);
-    const miniFontPx = this.isPreview
+      : clamp(Math.round(w * 0.025), 32, 40)) * textScale;
+    const miniFontPx = (this.isPreview
       ? 8.5
-      : clamp(Math.round(heroFontPx * 0.38), 13, 15);
+      : clamp(Math.round(heroFontPx * 0.38), 13, 15)) * textScale;
     const placedBoxes = [];
 
     for (let k = 0; k <= revealedLimit && k < pts.length; k++) {
@@ -888,7 +891,7 @@ export class StarsEngine {
       }
 
       drawCtx.save();
-      drawCtx.font = `${wordWeight} ${fontPx.toFixed(1)}px "Inter", "Segoe UI Variable", "Segoe UI", "Nirmala UI", sans-serif`;
+      drawCtx.font = `${wordWeight} ${fontPx.toFixed(1)}px ${activeFontStack}`;
       drawCtx.textAlign = "center";
       drawCtx.textBaseline = "middle";
 

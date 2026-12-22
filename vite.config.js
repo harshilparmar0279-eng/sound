@@ -24,6 +24,8 @@ export default defineConfig({
         sound_widget: resolve(__dirname, "sound_widget.html"),
         beat_glow: resolve(__dirname, "beat_glow.html"),
         keycap_pet: resolve(__dirname, "keycap_pet.html"),
+        onboarding: resolve(__dirname, "onboarding.html"),
+        widgets_overlay: resolve(__dirname, "widgets_overlay.html"),
       },
     },
   },

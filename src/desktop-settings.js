@@ -52,6 +52,14 @@ export function renderDesktopSettings(config) {
     keepIdleSwitch.setAttribute("aria-checked", String(keep));
   }
 
+  // Show on All Displays switch
+  const mirrorSwitch = document.getElementById("desktopMirrorDisplaysSwitch");
+  if (mirrorSwitch) {
+    const mirror = config.mirror_all_displays !== false;
+    mirrorSwitch.classList.toggle("is-on", mirror);
+    mirrorSwitch.setAttribute("aria-checked", String(mirror));
+  }
+
   // Live scenes selection
   document.querySelectorAll("[data-desktop-scene-id]").forEach((card) => {
     card.classList.toggle("selected", card.dataset.desktopSceneId === config.desktop_live_scene);
@@ -151,6 +159,12 @@ export function setupDesktopSettings(state, onLocalConfigUpdated, navigateToTab)
     patchConfig({
       desktop_live_keep_when_idle: !state.config.desktop_live_keep_when_idle,
     });
+  });
+
+  // Show on All Displays toggle
+  document.getElementById("desktopMirrorDisplaysSwitch")?.addEventListener("click", () => {
+    const cur = state.config.mirror_all_displays !== false;
+    patchConfig({ mirror_all_displays: !cur });
   });
 
   // Navigation rows under MORE ON THE DESKTOP

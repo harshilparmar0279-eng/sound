@@ -101,6 +101,9 @@ fn default_35() -> u16 {
 fn default_50() -> u16 {
     50
 }
+fn default_lyrics_font() -> String {
+    "Inter".to_string()
+}
 
 // Phase 6 Sound & Beat Glow defaults
 fn default_5u8() -> u8 {
@@ -340,6 +343,8 @@ pub struct AppConfig {
     pub desktop_live_scene: String,
     #[serde(default = "default_true")]
     pub desktop_live_keep_when_idle: bool,
+    #[serde(default = "default_true")]
+    pub mirror_all_displays: bool,
 
     // Phase 5: LYRICS
     #[serde(default = "default_lyrics_style")]
@@ -350,6 +355,10 @@ pub struct AppConfig {
     pub lyrics_color: String,
     #[serde(default = "default_lyrics_accent")]
     pub lyrics_accent_color: String,
+    #[serde(default = "default_100")]
+    pub lyrics_text_size: u16,
+    #[serde(default = "default_lyrics_font")]
+    pub lyrics_font: String,
     #[serde(default = "default_40")]
     pub lyrics_scatter: u16,
     #[serde(default = "default_35")]
@@ -456,6 +465,50 @@ pub struct AppConfig {
     pub pet_y: f64,
     #[serde(default)]
     pub pet_best_wpm: u16,
+
+    // First-Run Onboarding & Desktop Extras
+    #[serde(default)]
+    pub onboarding_completed: bool,
+    #[serde(default = "default_preferred_player")]
+    pub preferred_player: String,
+    #[serde(default)]
+    pub desktop_clock_enabled: bool,
+    #[serde(default)]
+    pub desktop_player_enabled: bool,
+    #[serde(default)]
+    pub desktop_mouse_parallax: bool,
+
+    // Phase 10: WIDGETS MAP
+    #[serde(default = "default_widgets_map")]
+    pub widgets: serde_json::Value,
+    #[serde(default = "default_true")]
+    pub widgets_snap_to_grid: bool,
+}
+
+fn default_widgets_map() -> serde_json::Value {
+    serde_json::json!({})
+}
+
+fn merge_json_object(dst: &mut serde_json::Value, src: &serde_json::Value) {
+    if let (Some(dst_obj), Some(src_obj)) = (dst.as_object_mut(), src.as_object()) {
+        for (k, v) in src_obj {
+            if v.is_object() {
+                let entry = dst_obj
+                    .entry(k.clone())
+                    .or_insert_with(|| serde_json::json!({}));
+                if !entry.is_object() {
+                    *entry = serde_json::json!({});
+                }
+                merge_json_object(entry, v);
+            } else {
+                dst_obj.insert(k.clone(), v.clone());
+            }
+        }
+    }
+}
+
+fn default_preferred_player() -> String {
+    "auto".to_string()
 }
 
 impl Default for AppConfig {
@@ -518,10 +571,13 @@ impl Default for AppConfig {
             desktop_style: default_desktop_style(),
             desktop_live_scene: default_ls_live_scene(),
             desktop_live_keep_when_idle: true,
+            mirror_all_displays: true,
             lyrics_style: default_lyrics_style(),
             lyrics_bg: default_lyrics_bg(),
             lyrics_color: default_lyrics_color(),
             lyrics_accent_color: default_lyrics_accent(),
+            lyrics_text_size: 100,
+            lyrics_font: default_lyrics_font(),
             lyrics_scatter: 40,
             lyrics_tilt: 35,
             lyrics_glass: 50,
@@ -571,6 +627,13 @@ impl Default for AppConfig {
             pet_x: 85.0,
             pet_y: 72.0,
             pet_best_wpm: 0,
+            onboarding_completed: false,
+            preferred_player: default_preferred_player(),
+            desktop_clock_enabled: false,
+            desktop_player_enabled: false,
+            desktop_mouse_parallax: false,
+            widgets: default_widgets_map(),
+            widgets_snap_to_grid: true,
         }
     }
 }
@@ -819,10 +882,16 @@ impl AppConfig {
         {
             self.desktop_live_keep_when_idle = v;
         }
+        if let Some(v) = obj
+            .get("mirror_all_displays")
+            .and_then(|v| v.as_bool())
+        {
+            self.mirror_all_displays = v;
+        }
 
         // Phase 5 Lyrics patches
         if let Some(v) = obj.get("lyrics_style").and_then(|v| v.as_str()) {
-            if matches!(v, "lines" | "big-words" | "lens" | "stars" | "terminal") {
+            if matches!(v, "lines" | "big-words" | "lens" | "stars" | "terminal" | "branch" | "messages" | "ship" | "spider" | "wall" | "collage" | "globe" | "fly-through" | "code") {
                 self.lyrics_style = v.to_string();
                 if self.lyrics_style == "terminal" && !matches!(self.lyrics_bg.as_str(), "black" | "white") {
                     self.lyrics_bg = "black".to_string();
@@ -839,6 +908,12 @@ impl AppConfig {
         }
         if let Some(v) = obj.get("lyrics_accent_color").and_then(|v| v.as_str()) {
             self.lyrics_accent_color = v.to_string();
+        }
+        if let Some(v) = obj.get("lyrics_text_size").and_then(|v| v.as_u64()) {
+            self.lyrics_text_size = (v as u16).clamp(60, 160);
+        }
+        if let Some(v) = obj.get("lyrics_font").and_then(|v| v.as_str()) {
+            self.lyrics_font = v.to_string();
         }
         if let Some(v) = obj.get("lyrics_scatter").and_then(|v| v.as_u64()) {
             self.lyrics_scatter = (v as u16).clamp(0, 100);
@@ -962,7 +1037,7 @@ impl AppConfig {
             }
         }
         if let Some(v) = obj.get("beat_glow_color_mode").and_then(|v| v.as_str()) {
-            if matches!(v, "album" | "custom") {
+            if matches!(v, "album" | "custom" | "rainbow") {
                 self.beat_glow_color_mode = v.to_string();
             }
         }
@@ -1040,6 +1115,53 @@ impl AppConfig {
         if let Some(v) = obj.get("pet_best_wpm").and_then(|v| v.as_u64()) {
             self.pet_best_wpm = (v as u16).min(350);
         }
+        if let Some(v) = obj.get("onboarding_completed").and_then(|v| v.as_bool()) {
+            self.onboarding_completed = v;
+        }
+        if let Some(v) = obj.get("preferred_player").and_then(|v| v.as_str()) {
+            if matches!(v, "auto" | "spotify" | "apple" | "youtube") {
+                self.preferred_player = v.to_string();
+            }
+        }
+        if let Some(v) = obj.get("desktop_clock_enabled").and_then(|v| v.as_bool()) {
+            self.desktop_clock_enabled = v;
+            merge_json_object(&mut self.widgets, &serde_json::json!({ "clock": { "enabled": v } }));
+        }
+        if let Some(v) = obj.get("desktop_player_enabled").and_then(|v| v.as_bool()) {
+            self.desktop_player_enabled = v;
+            merge_json_object(&mut self.widgets, &serde_json::json!({ "player": { "enabled": v } }));
+        }
+        if let Some(v) = obj.get("desktop_mouse_parallax").and_then(|v| v.as_bool()) {
+            self.desktop_mouse_parallax = v;
+            merge_json_object(&mut self.widgets, &serde_json::json!({ "parallax": { "enabled": v } }));
+        }
+        if let Some(v) = obj.get("widgets_snap_to_grid").and_then(|v| v.as_bool()) {
+            self.widgets_snap_to_grid = v;
+        }
+        if let Some(w_patch) = obj.get("widgets") {
+            if !self.widgets.is_object() {
+                self.widgets = default_widgets_map();
+            }
+            merge_json_object(&mut self.widgets, w_patch);
+            if let Some(en) = w_patch.get("clock").and_then(|c| c.get("enabled")).and_then(|b| b.as_bool()) {
+                self.desktop_clock_enabled = en;
+            }
+            if let Some(en) = w_patch.get("player").and_then(|c| c.get("enabled")).and_then(|b| b.as_bool()) {
+                self.desktop_player_enabled = en;
+            }
+            if let Some(en) = w_patch.get("parallax").and_then(|c| c.get("enabled")).and_then(|b| b.as_bool()) {
+                self.desktop_mouse_parallax = en;
+            }
+        }
+        if let Some(v) = obj.get("lock_screen_enabled").and_then(|v| v.as_bool()) {
+            self.lock_screen = v;
+        }
+        if let Some(v) = obj.get("weather_enabled").and_then(|v| v.as_bool()) {
+            self.page_weather = v;
+        }
+        if let Some(v) = obj.get("beat_glow_enabled").and_then(|v| v.as_bool()) {
+            self.beat_glow = v;
+        }
     }
 }
 
@@ -1068,7 +1190,7 @@ pub fn load_config(app: &AppHandle) -> AppConfig {
     cfg.keys_sound_enabled = keys_synced;
     if !matches!(
         cfg.lyrics_style.as_str(),
-        "lines" | "big-words" | "lens" | "stars" | "terminal"
+        "lines" | "big-words" | "lens" | "stars" | "terminal" | "branch" | "messages" | "ship" | "spider" | "wall" | "collage" | "globe" | "fly-through" | "code"
     ) {
         cfg.lyrics_style = "lines".to_string();
     }

@@ -1,4 +1,5 @@
 import { CoverMaskCache } from "./cover-mask-helper.js";
+import { getLyricsTextScale, resolveLyricsFontStack } from "./lyrics-font.js";
 
 const FONT_STACK = `"Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Nirmala UI", system-ui, -apple-system, sans-serif`;
 const TRANSITION_MS = 185;
@@ -235,11 +236,13 @@ export class BigWordsEngine {
     }
 
     // Base geometry sizing matching vertical 3-word hierarchy
+    const textScale = getLyricsTextScale(config);
+    const activeFontStack = resolveLyricsFontStack(config?.lyrics_font);
     const heroRefPx = clamp(
       Math.min(w * 0.175, h * 0.34),
       this.isPreview ? 22 : 52,
       this.isPreview ? 50 : 210
-    );
+    ) * textScale;
     const centerY = h * 0.5;
     const topY = centerY - heroRefPx * 0.86;
     const botY = centerY + heroRefPx * 0.88;
@@ -270,7 +273,7 @@ export class BigWordsEngine {
       return base * 0.7;
     };
 
-    const dimKey = `${w}x${h}`;
+    const dimKey = `${w}x${h}|${activeFontStack}`;
     if (dimKey !== this.fitCacheDim) {
       this.fitCacheDim = dimKey;
       this.fitCache.clear();
@@ -281,7 +284,7 @@ export class BigWordsEngine {
       const key = `${wordStr}|${desiredPx.toFixed(1)}|${fontWeight}|${isItalic ? 1 : 0}|${maxW.toFixed(0)}`;
       const cached = this.fitCache.get(key);
       if (cached !== undefined) return cached;
-      ctx.font = `${isItalic ? "italic " : ""}${fontWeight} ${desiredPx.toFixed(1)}px ${FONT_STACK}`;
+      ctx.font = `${isItalic ? "italic " : ""}${fontWeight} ${desiredPx.toFixed(1)}px ${activeFontStack}`;
       const width = ctx.measureText(wordStr).width;
       const fitted = width <= maxW || width <= 1 ? desiredPx : desiredPx * (maxW / width);
       if (this.fitCache.size > 240) this.fitCache.clear();
@@ -322,7 +325,7 @@ export class BigWordsEngine {
     }) => {
       if (!text || alpha <= 0.01) return;
 
-      ctx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${FONT_STACK}`;
+      ctx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${activeFontStack}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = coverInsideActive ? "#ffffff" : textColor;
