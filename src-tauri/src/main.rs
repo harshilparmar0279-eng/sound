@@ -177,6 +177,18 @@ async fn fetch_lyrics(
 }
 
 #[tauri::command]
+async fn fetch_hd_artwork(
+    track_name: String,
+    artist_name: String,
+    lyrics_svc: State<'_, LyricsService>,
+) -> Result<Option<String>, String> {
+    let svc = LyricsService::clone_ref(&lyrics_svc);
+    tauri::async_runtime::spawn_blocking(move || svc.fetch_hd_artwork(&track_name, &artist_name))
+        .await
+        .map_err(|e| format!("Artwork task failed: {e}"))
+}
+
+#[tauri::command]
 fn get_power_status() -> PowerStatusPayload {
     let mut sps = SYSTEM_POWER_STATUS::default();
     if unsafe { GetSystemPowerStatus(&mut sps).is_ok() } {
@@ -503,8 +515,9 @@ fn main() {
 
             autostart::sync_autostart(cfg.open_at_login);
             apply_window_look(&handle, &cfg.general_look);
-            if std::env::args().any(|a| a == "--minimized") {
-                if let Some(main_win) = handle.get_webview_window("main") {
+            if let Some(main_win) = handle.get_webview_window("main") {
+                let _ = main_win.set_icon(crate::tray::build_app_brand_icon(64));
+                if std::env::args().any(|a| a == "--minimized") {
                     let _ = main_win.hide();
                 }
             }
@@ -560,6 +573,7 @@ fn main() {
             load_wallpaper_file,
             set_audio_fft_active,
             fetch_lyrics,
+            fetch_hd_artwork,
             get_power_status,
             save_island_settings,
             toggle_island,

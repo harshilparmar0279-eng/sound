@@ -1,9 +1,9 @@
 import { CoverMaskCache } from "./cover-mask-helper.js";
 
 const FONT_STACK = `"Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Nirmala UI", system-ui, -apple-system, sans-serif`;
-const TRANSITION_MS = 215;
-const GHOST_ALPHAS_BEST = [0.1, 0.035];
-const GHOST_ALPHAS_BALANCED = [0.06];
+const TRANSITION_MS = 175;
+const GHOST_ALPHAS_BEST = [0.09, 0.03];
+const GHOST_ALPHAS_BALANCED = [0.055];
 
 const WORD_PICTURE_MAP = [
   [/^(down|low|fall|falling|drop|deep|neeche)$/i, "↓"],
@@ -40,17 +40,17 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-// Fast snappy monotonic whip with silky zero-lag deceleration (no overshoot/sticking)
+// Fast responsive cubic-like whip with immediate launch & zero sticky tail
 function whipEase(t) {
   if (t <= 0) return 0;
   if (t >= 1) return 1;
-  return 1 - Math.pow(1 - t, 3.8);
+  return 1 - Math.pow(1 - t, 3.1);
 }
 
 // Launch-only velocity window fading cleanly before deceleration so trails never stick
 function whipVelocity(t) {
-  if (t <= 0.02 || t >= 0.42) return 0;
-  return clamp(Math.sin(((t - 0.02) / 0.4) * Math.PI), 0, 1);
+  if (t <= 0.01 || t >= 0.40) return 0;
+  return clamp(Math.sin(((t - 0.01) / 0.39) * Math.PI), 0, 1);
 }
 
 function flattenLensWords(lines) {
@@ -167,6 +167,8 @@ export class LensEngine {
     this.isAnimating = false;
     this.lastDrawSig = "";
     this.lastRenderAt = 0;
+    this.fitCache = new Map();
+    this.fitCacheDim = "";
   }
 
   ensureCanvas(allowWebGL) {
@@ -283,11 +285,15 @@ export class LensEngine {
     isLightBg,
     bg = "black",
     thumbnailUrl = null,
+    trackTitle = "",
+    trackArtist = "",
   }) {
     const perfMode = config.performance_mode || "best";
     const wantCoverMask =
       Boolean(config.lyrics_cover_inside_words) && (bg === "black" || bg === "white");
-    const coverSrc = wantCoverMask ? this.coverMask.getSource(thumbnailUrl) : null;
+    const coverSrc = wantCoverMask
+      ? this.coverMask.getSource(thumbnailUrl, trackTitle, trackArtist)
+      : null;
     const coverInsideActive = Boolean(coverSrc);
 
     if (perfMode === "light" && (this.isAnimating || coverInsideActive) && nowMs - this.lastRenderAt < 32) {
@@ -335,6 +341,7 @@ export class LensEngine {
       this.activeIdx = -1;
       this.prevIdx = -1;
       this.isAnimating = false;
+      this.fitCache.clear();
     }
 
     if (!this.flatWords.length) return;
@@ -360,7 +367,9 @@ export class LensEngine {
       this.prevIdx = this.activeIdx;
       this.activeIdx = nextGlobalIdx;
       if (continuousStep || loopRestart) {
-        this.animStartMs = nowMs;
+        const wordStart = this.flatWords[nextGlobalIdx]?.start_ms ?? positionMs;
+        const headStart = clamp(positionMs + 60 - wordStart, 14, 32);
+        this.animStartMs = nowMs - headStart;
         this.isAnimating = true;
       } else {
         this.isAnimating = false;
@@ -442,12 +451,23 @@ export class LensEngine {
       return base * 0.8;
     };
 
+    const dimKey = `${w}x${h}`;
+    if (dimKey !== this.fitCacheDim) {
+      this.fitCacheDim = dimKey;
+      this.fitCache.clear();
+    }
+
     const fitWordSize = (wordStr, desiredPx, fontWeight, isItalic, maxW) => {
       if (!wordStr) return desiredPx;
+      const key = `${wordStr}|${desiredPx.toFixed(1)}|${fontWeight}|${isItalic ? 1 : 0}|${maxW.toFixed(0)}`;
+      const cached = this.fitCache.get(key);
+      if (cached !== undefined) return cached;
       ctx.font = `${isItalic ? "italic " : ""}${fontWeight} ${desiredPx.toFixed(1)}px ${FONT_STACK}`;
       const width = ctx.measureText(wordStr).width;
-      if (width <= maxW || width <= 1) return desiredPx;
-      return desiredPx * (maxW / width);
+      const fitted = width <= maxW || width <= 1 ? desiredPx : desiredPx * (maxW / width);
+      if (this.fitCache.size > 240) this.fitCache.clear();
+      this.fitCache.set(key, fitted);
+      return fitted;
     };
 
     const displayLabel = (idx) => {
@@ -639,11 +659,12 @@ export class LensEngine {
 
       const sOut = displayLabel(outIdx);
       if (sOut) {
+        const tPxOut = fitWordSize(sOut, topTargetPx, 800, true, maxSideWidth);
         drawLensWord({
           text: sOut,
           x: w * 0.5 + slotOffsetX(outIdx, -1),
           y: lerp(topY, whipOutY, s),
-          pxSize: fitWordSize(sOut, topTargetPx * lerp(1, 0.82, s), 800, true, maxSideWidth),
+          pxSize: tPxOut * lerp(1, 0.82, s),
           weight: 800,
           italicSkew: -0.12,
           alpha: lerp(prevAlpha, 0, clamp(s * 1.25, 0, 1)),
@@ -700,11 +721,12 @@ export class LensEngine {
 
       const sInBot = displayLabel(inBotIdx);
       if (sInBot) {
+        const bPxIn = fitWordSize(sInBot, botTargetPx, 800, true, maxSideWidth);
         drawLensWord({
           text: sInBot,
           x: w * 0.5 + slotOffsetX(inBotIdx, 1),
           y: lerp(whipInY, botY, s),
-          pxSize: fitWordSize(sInBot, botTargetPx * lerp(0.86, 1, s), 800, true, maxSideWidth),
+          pxSize: bPxIn * lerp(0.86, 1, s),
           weight: 800,
           italicSkew: -0.18,
           alpha: lerp(0, nextAlpha, clamp(s * 1.15, 0, 1)),

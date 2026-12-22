@@ -172,17 +172,14 @@ fn run_worker(
     );
 
     loop {
-        let msg = match rx.recv() {
-            Ok(m) => m,
-            Err(_) => break,
-        };
-
         let mut needs_refresh = false;
         let mut pending_cmds = Vec::new();
 
-        match msg {
-            WorkerMsg::Refresh => needs_refresh = true,
-            cmd => pending_cmds.push(cmd),
+        match rx.recv_timeout(Duration::from_secs(3)) {
+            Ok(WorkerMsg::Refresh) => needs_refresh = true,
+            Ok(cmd) => pending_cmds.push(cmd),
+            Err(RecvTimeoutError::Timeout) => needs_refresh = true,
+            Err(RecvTimeoutError::Disconnected) => break,
         }
 
         if needs_refresh {

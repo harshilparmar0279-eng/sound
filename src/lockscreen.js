@@ -62,6 +62,9 @@ const state = {
     lyrics_tilt: 35,
     lyrics_glass: 50,
     lyrics_pictures: true,
+    lyrics_cover_inside_words: false,
+    lyrics_stars_motion: "static",
+    stars_line_width: 1.0,
     lyrics_open_when_locked: false,
     desktop_live_scene: "light-wall",
   },
@@ -466,6 +469,8 @@ function startLockLyricsLoop() {
       timeSec: ts / 1000,
       fft: state.media.is_active && state.media.is_playing ? state.fft : { bass: 0.1, mid: 0.1, high: 0.1 },
       thumbnailUrl: state.media.is_active ? state.media.thumbnail_base64 : null,
+      trackTitle: state.media.is_active ? state.media.title || "" : "",
+      trackArtist: state.media.is_active ? state.media.artist || "" : "",
       liveSceneId: state.config.ls_live_scene || state.config.desktop_live_scene || "light-wall",
     });
   };

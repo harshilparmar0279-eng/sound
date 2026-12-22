@@ -133,9 +133,28 @@ impl KeysController {
                 },
             )
         };
-        let handle_guard = self.audio_handle.lock().ok();
-        if let Some(Some(handle)) = handle_guard.as_deref() {
-            play_sample(handle, &self.sound_banks, &prof, true, KeyCategory::Normal, vol, 1.0);
+        let played_ok = {
+            let handle_guard = self.audio_handle.lock().ok();
+            if let Some(Some(handle)) = handle_guard.as_deref() {
+                play_sample(handle, &self.sound_banks, &prof, true, KeyCategory::Normal, vol, 1.0)
+            } else {
+                false
+            }
+        };
+        if !played_ok {
+            let banks = Arc::clone(&self.sound_banks);
+            let slot = Arc::clone(&self.audio_handle);
+            std::thread::spawn(move || {
+                if let Ok((stream, fresh_handle)) = OutputStream::try_default() {
+                    if play_sample(&fresh_handle, &banks, &prof, true, KeyCategory::Normal, vol, 1.0) {
+                        if let Ok(mut guard) = slot.lock() {
+                            *guard = Some(fresh_handle);
+                        }
+                        std::thread::sleep(Duration::from_millis(220));
+                    }
+                    drop(stream);
+                }
+            });
         }
     }
 
@@ -267,21 +286,29 @@ fn run_audio_wpm_worker(
     audio_handle_slot: Arc<Mutex<Option<OutputStreamHandle>>>,
     rx: mpsc::Receiver<RawKeyEvent>,
 ) {
-    // Keep OutputStream alive for lifetime of this background thread
-    let stream_pair = OutputStream::try_default().ok();
+    // Keep OutputStream alive; automatically recover when default audio output device changes or unplugs
+    let mut stream_pair = OutputStream::try_default().ok();
     if let Some((_, ref handle)) = stream_pair {
         if let Ok(mut guard) = audio_handle_slot.lock() {
             *guard = Some(handle.clone());
         }
     }
-    let stream_handle = stream_pair.as_ref().map(|(_, h)| h);
 
     let mut timestamps: VecDeque<Instant> = VecDeque::with_capacity(128);
     let mut rng_state: u32 = 0x9E37_79B9;
     let mut last_fs_check = Instant::now() - Duration::from_secs(2);
+    let mut last_stream_retry = Instant::now();
     let mut cached_fullscreen = false;
     let mut last_wpm_tick = Instant::now();
     let mut last_emitted_wpm: u16 = 0;
+
+    let reopen_stream = |pair: &mut Option<(OutputStream, OutputStreamHandle)>| {
+        *pair = None;
+        *pair = OutputStream::try_default().ok();
+        if let Ok(mut guard) = audio_handle_slot.lock() {
+            *guard = pair.as_ref().map(|(_, h)| h.clone());
+        }
+    };
 
     loop {
         match rx.recv_timeout(Duration::from_millis(650)) {
@@ -303,21 +330,27 @@ fn run_audio_wpm_worker(
                         last_fs_check = now;
                     }
                     if !cached_fullscreen {
-                        if let Some(handle) = stream_handle {
-                            // Lightweight xorshift32 ±4% pitch jitter so fast typing sounds natural
-                            rng_state ^= rng_state << 13;
-                            rng_state ^= rng_state >> 17;
-                            rng_state ^= rng_state << 5;
-                            let jitter = 0.96 + ((rng_state % 800) as f32 / 10_000.0);
-                            play_sample(
-                                handle,
-                                &banks,
-                                &cfg.profile,
-                                ev.is_down,
-                                ev.cat,
-                                cfg.volume,
-                                jitter,
-                            );
+                        rng_state ^= rng_state << 13;
+                        rng_state ^= rng_state >> 17;
+                        rng_state ^= rng_state << 5;
+                        let jitter = 0.96 + ((rng_state % 800) as f32 / 10_000.0);
+
+                        if stream_pair.is_none() && last_stream_retry.elapsed() >= Duration::from_millis(800) {
+                            last_stream_retry = now;
+                            reopen_stream(&mut stream_pair);
+                        }
+
+                        let ok = if let Some((_, ref handle)) = stream_pair {
+                            play_sample(handle, &banks, &cfg.profile, ev.is_down, ev.cat, cfg.volume, jitter)
+                        } else {
+                            false
+                        };
+                        if !ok && last_stream_retry.elapsed() >= Duration::from_millis(300) {
+                            last_stream_retry = now;
+                            reopen_stream(&mut stream_pair);
+                            if let Some((_, ref handle)) = stream_pair {
+                                let _ = play_sample(handle, &banks, &cfg.profile, ev.is_down, ev.cat, cfg.volume, jitter);
+                            }
                         }
                     }
                 }
@@ -576,10 +609,10 @@ fn play_sample(
     cat: KeyCategory,
     volume_pct: u16,
     jitter: f32,
-) {
+) -> bool {
     let table = if is_down { &banks.down } else { &banks.up };
     let Some(pcm) = table.get(profile).or_else(|| table.get("retro")) else {
-        return;
+        return true;
     };
 
     let cat_pitch = match cat {
@@ -599,7 +632,7 @@ fn play_sample(
     let src = SamplesBuffer::new(1, SAMPLE_RATE, pcm.clone())
         .speed(cat_pitch * jitter)
         .amplify(vol * 0.85);
-    let _ = handle.play_raw(src.convert_samples());
+    handle.play_raw(src.convert_samples()).is_ok()
 }
 
 /// Generates crisp, realistic key-down and key-up acoustic transients directly in memory.

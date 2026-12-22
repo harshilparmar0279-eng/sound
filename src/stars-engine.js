@@ -468,6 +468,8 @@ export class StarsEngine {
     isLightBg,
     bg = "black",
     thumbnailUrl = null,
+    trackTitle = "",
+    trackArtist = "",
     isAlbumColor = false,
     albumPalette = null,
   }) {
@@ -656,7 +658,9 @@ export class StarsEngine {
     const wantCoverMask =
       Boolean(config.lyrics_cover_inside_words) &&
       (bg === "black" || bg === "white");
-    const coverSource = wantCoverMask ? this.coverMask.getSource(thumbnailUrl) : null;
+    const coverSource = wantCoverMask
+      ? this.coverMask.getSource(thumbnailUrl, trackTitle, trackArtist)
+      : null;
     const coverInsideActive = Boolean(wantCoverMask && coverSource);
     const maskCtx = coverInsideActive
       ? this.coverMask.prepareMaskCanvas(targetW, targetH, dpr)

@@ -1,9 +1,9 @@
 import { CoverMaskCache } from "./cover-mask-helper.js";
 
 const FONT_STACK = `"Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Nirmala UI", system-ui, -apple-system, sans-serif`;
-const TRANSITION_MS = 235;
-const GHOST_ALPHAS_BEST = [0.11, 0.04];
-const GHOST_ALPHAS_BALANCED = [0.07];
+const TRANSITION_MS = 185;
+const GHOST_ALPHAS_BEST = [0.1, 0.04];
+const GHOST_ALPHAS_BALANCED = [0.06];
 
 const WORD_PICTURE_MAP = [
   [/^(down|low|fall|falling|drop|deep|neeche)$/i, "↓"],
@@ -40,17 +40,17 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-// Smooth snappy launch with silky monotonic deceleration (no jitter/ringing)
+// Immediate responsive launch with silky cubic deceleration (zero dead frame or tail stall)
 function whipSpring(t) {
   if (t <= 0) return 0;
   if (t >= 1) return 1;
-  return 1 - Math.pow(1 - t, 4.2);
+  return 1 - Math.pow(1 - t, 3.15);
 }
 
-// Crisp launch window only (fades out cleanly before landing so nothing feels "sticky")
+// Crisp launch-only echo fading cleanly before mid-flight
 function whipVelocity(t) {
-  if (t <= 0.02 || t >= 0.46) return 0;
-  const norm = Math.sin(((t - 0.02) / 0.44) * Math.PI);
+  if (t <= 0.01 || t >= 0.42) return 0;
+  const norm = Math.sin(((t - 0.01) / 0.41) * Math.PI);
   return clamp(norm, 0, 1);
 }
 
@@ -86,6 +86,8 @@ export class BigWordsEngine {
     this.isAnimating = false;
     this.lastDrawSig = "";
     this.lastRenderAt = 0;
+    this.fitCache = new Map();
+    this.fitCacheDim = "";
   }
 
   ensureCanvas() {
@@ -115,11 +117,15 @@ export class BigWordsEngine {
     isLightBg,
     bg = "black",
     thumbnailUrl = null,
+    trackTitle = "",
+    trackArtist = "",
   }) {
     const perfMode = config.performance_mode || "best";
     const wantCoverMask =
       Boolean(config.lyrics_cover_inside_words) && (bg === "black" || bg === "white");
-    const coverSrc = wantCoverMask ? this.coverMask.getSource(thumbnailUrl) : null;
+    const coverSrc = wantCoverMask
+      ? this.coverMask.getSource(thumbnailUrl, trackTitle, trackArtist)
+      : null;
     const coverInsideActive = Boolean(coverSrc);
 
     if (perfMode === "light" && (this.isAnimating || coverInsideActive) && nowMs - this.lastRenderAt < 32) {
@@ -131,13 +137,13 @@ export class BigWordsEngine {
 
     const w = Math.max(160, Math.round(stageRect.width));
     const h = Math.max(80, Math.round(stageRect.height));
-    const baseDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const baseDpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const dpr =
       perfMode === "light"
-        ? Math.max(0.65, baseDpr * 0.6)
+        ? Math.max(0.75, baseDpr * 0.7)
         : perfMode === "balanced"
-        ? Math.max(0.75, baseDpr * 0.75)
-        : baseDpr;
+        ? Math.max(1.0, baseDpr * 0.9)
+        : Math.max(1.0, baseDpr);
 
     const targetW = Math.max(1, Math.round(w * dpr));
     const targetH = Math.max(1, Math.round(h * dpr));
@@ -158,6 +164,7 @@ export class BigWordsEngine {
       this.activeIdx = -1;
       this.prevIdx = -1;
       this.isAnimating = false;
+      this.fitCache.clear();
     }
 
     if (!this.flatWords.length) return;
@@ -184,7 +191,9 @@ export class BigWordsEngine {
       this.prevIdx = this.activeIdx;
       this.activeIdx = nextGlobalIdx;
       if (continuousStep || loopRestart) {
-        this.animStartMs = nowMs;
+        const wordStart = this.flatWords[nextGlobalIdx]?.start_ms ?? positionMs;
+        const headStart = clamp(positionMs + 60 - wordStart, 14, 34);
+        this.animStartMs = nowMs - headStart;
         this.isAnimating = true;
       } else {
         this.isAnimating = false;
@@ -261,12 +270,23 @@ export class BigWordsEngine {
       return base * 0.7;
     };
 
+    const dimKey = `${w}x${h}`;
+    if (dimKey !== this.fitCacheDim) {
+      this.fitCacheDim = dimKey;
+      this.fitCache.clear();
+    }
+
     const fitWordSize = (wordStr, desiredPx, fontWeight, isItalic, maxW) => {
       if (!wordStr) return desiredPx;
+      const key = `${wordStr}|${desiredPx.toFixed(1)}|${fontWeight}|${isItalic ? 1 : 0}|${maxW.toFixed(0)}`;
+      const cached = this.fitCache.get(key);
+      if (cached !== undefined) return cached;
       ctx.font = `${isItalic ? "italic " : ""}${fontWeight} ${desiredPx.toFixed(1)}px ${FONT_STACK}`;
       const width = ctx.measureText(wordStr).width;
-      if (width <= maxW || width <= 1) return desiredPx;
-      return desiredPx * (maxW / width);
+      const fitted = width <= maxW || width <= 1 ? desiredPx : desiredPx * (maxW / width);
+      if (this.fitCache.size > 240) this.fitCache.clear();
+      this.fitCache.set(key, fitted);
+      return fitted;
     };
 
     const displayLabel = (idx) => {
@@ -280,14 +300,13 @@ export class BigWordsEngine {
     const s = whipSpring(rawT);
     const v = this.isAnimating ? whipVelocity(rawT) : 0;
 
-    // Ghost layer setup per Performance Mode
+    // Ghost layer setup per Performance Mode (zero expensive Skia ctx.filter stalls)
     const ghostAlphas =
       perfMode === "light"
         ? []
         : perfMode === "balanced"
         ? GHOST_ALPHAS_BALANCED
         : GHOST_ALPHAS_BEST;
-    const allowBlurFilter = perfMode !== "light";
 
     const drawStyledWord = ({
       text,
@@ -306,31 +325,27 @@ export class BigWordsEngine {
       ctx.font = `${Math.round(weight)} ${pxSize.toFixed(1)}px ${FONT_STACK}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = textColor;
+      ctx.fillStyle = coverInsideActive ? "#ffffff" : textColor;
 
       // Clamp X cleanly after measuring width so staggered words never clip edges
       const measuredW = ctx.measureText(text).width;
       const halfW = measuredW * 0.5;
       const safeX = clamp(x, halfW + 10, Math.max(halfW + 10, w - halfW - 10));
 
-      const dynamicLean = v * 2.8 * tiltPct * (hashSigned(text.length * 5.1) >= 0 ? 1 : -1);
+      const dynamicLean = v * 2.6 * tiltPct * (hashSigned(text.length * 5.1) >= 0 ? 1 : -1);
       const totalRad = ((tiltDeg + dynamicLean) * Math.PI) / 180;
 
-      // Subtle, tight trailing motion echo ONLY during peak launch speed (never sticky)
-      if (v > 0.08 && ghostAlphas.length > 0) {
-        const trailScale = (this.isPreview ? 4 : 9) * v;
+      // Fast GPU-friendly ghost echoes during peak launch speed (no filter allocation stalls)
+      if (v > 0.06 && ghostAlphas.length > 0) {
+        const trailScale = (this.isPreview ? 3.5 : 8) * v;
         for (let g = ghostAlphas.length - 1; g >= 0; g--) {
           const step = g + 1;
           const gx = safeX - vxDir * trailScale * step * 0.35;
           const gy = y - vyDir * trailScale * step * 0.65;
-          const gAlpha = clamp(alpha * ghostAlphas[g] * v, 0, 0.14);
+          const gAlpha = clamp(alpha * ghostAlphas[g] * v, 0, 0.13);
           if (gAlpha <= 0.01) continue;
 
           ctx.save();
-          if (allowBlurFilter) {
-            const blurPx = (0.45 + v * 0.55 * step).toFixed(2);
-            ctx.filter = `blur(${blurPx}px)`;
-          }
           ctx.globalAlpha = gAlpha;
           ctx.translate(gx, gy);
           if (totalRad !== 0) ctx.rotate(totalRad);
@@ -340,14 +355,13 @@ export class BigWordsEngine {
         }
       }
 
-      // Always keep primary text razor-crisp (0px blur) so scrolling feels clean and comfortable
+      // Always keep primary text razor-crisp; avoid expensive shadowBlur passes during active motion
       ctx.save();
-      ctx.filter = "none";
       ctx.globalAlpha = clamp(alpha, 0, 1);
-      if (!isLightBg && !coverInsideActive) {
-        ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
-        ctx.shadowBlur = this.isPreview ? 8 : 22;
-        ctx.shadowOffsetY = this.isPreview ? 2 : 5;
+      if (!isLightBg && !coverInsideActive && !this.isAnimating) {
+        ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+        ctx.shadowBlur = this.isPreview ? 6 : 12;
+        ctx.shadowOffsetY = this.isPreview ? 1.5 : 3;
       }
       ctx.fillStyle = coverInsideActive ? "#ffffff" : textColor;
       ctx.translate(safeX, y);
@@ -423,11 +437,12 @@ export class BigWordsEngine {
       const sOut = displayLabel(outIdx);
       if (sOut) {
         const startX = w * 0.5 + slotOffsetX(outIdx, -1);
+        const tPxOut = fitWordSize(sOut, topTargetPx, 800, false, maxSideWidth);
         drawStyledWord({
           text: sOut,
           x: startX,
           y: lerp(topY, whipOutY, s),
-          pxSize: fitWordSize(sOut, topTargetPx * lerp(1, 0.78, s), 800, false, maxSideWidth),
+          pxSize: tPxOut * lerp(1, 0.78, s),
           weight: 800,
           italicSkew: 0,
           alpha: lerp(prevAlpha, 0, clamp(s * 1.25, 0, 1)),
@@ -480,11 +495,12 @@ export class BigWordsEngine {
       const sInBot = displayLabel(inBotIdx);
       if (sInBot) {
         const xEnd = w * 0.5 + slotOffsetX(inBotIdx, 1);
+        const bPxIn = fitWordSize(sInBot, botTargetPx, 800, true, maxSideWidth);
         drawStyledWord({
           text: sInBot,
           x: xEnd,
           y: lerp(whipInY, botY, s),
-          pxSize: fitWordSize(sInBot, botTargetPx * lerp(0.84, 1, s), 800, true, maxSideWidth),
+          pxSize: bPxIn * lerp(0.84, 1, s),
           weight: 800,
           italicSkew: -0.18,
           alpha: lerp(0, nextAlpha, clamp(s * 1.15, 0, 1)),
@@ -500,8 +516,12 @@ export class BigWordsEngine {
       outCtx.save();
       outCtx.setTransform(1, 0, 0, 1, 0, 0);
       outCtx.clearRect(0, 0, targetW, targetH);
-      outCtx.shadowColor = isLightBg ? "rgba(0, 0, 0, 0.14)" : "rgba(0, 0, 0, 0.42)";
-      outCtx.shadowBlur = this.isPreview ? 6 : 16;
+      if (!this.isAnimating) {
+        outCtx.shadowColor = isLightBg ? "rgba(0, 0, 0, 0.14)" : "rgba(0, 0, 0, 0.32)";
+        outCtx.shadowBlur = this.isPreview ? 4 : 8;
+      }
+      outCtx.imageSmoothingEnabled = true;
+      outCtx.imageSmoothingQuality = "high";
       outCtx.drawImage(this.coverMask.maskCanvas, 0, 0);
       outCtx.restore();
     } else {

@@ -1,5 +1,7 @@
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::io::Read;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -27,19 +29,47 @@ pub struct LyricsResult {
 
 pub struct LyricsService {
     cache: Arc<Mutex<HashMap<String, LyricsResult>>>,
+    artwork_cache: Arc<Mutex<HashMap<String, Option<String>>>>,
 }
 
 impl LyricsService {
     pub fn new() -> Self {
         Self {
             cache: Arc::new(Mutex::new(HashMap::new())),
+            artwork_cache: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
     pub fn clone_ref(&self) -> Self {
         Self {
             cache: Arc::clone(&self.cache),
+            artwork_cache: Arc::clone(&self.artwork_cache),
         }
+    }
+
+    pub fn fetch_hd_artwork(&self, track_name: &str, artist_name: &str) -> Option<String> {
+        let track = clean_track_title(track_name.trim());
+        let artist = artist_name.trim();
+        if track.is_empty() {
+            return None;
+        }
+        let key = format!("{}||{}", track.to_lowercase(), artist.to_lowercase());
+        if let Ok(guard) = self.artwork_cache.lock() {
+            if let Some(cached) = guard.get(&key) {
+                return cached.clone();
+            }
+        }
+
+        let res = fetch_itunes_hd_artwork(&track, artist);
+        if res.is_some() {
+            if let Ok(mut guard) = self.artwork_cache.lock() {
+                if guard.len() >= 50 {
+                    guard.clear();
+                }
+                guard.insert(key, res.clone());
+            }
+        }
+        res
     }
 
     pub fn fetch(&self, track_name: &str, artist_name: &str) -> LyricsResult {
@@ -57,11 +87,14 @@ impl LyricsService {
         }
 
         let result = fetch_from_lrclib(track, artist);
-        if let Ok(mut guard) = self.cache.lock() {
-            if guard.len() >= 50 {
-                guard.clear();
+        // Only cache found results so transient network timeouts can recover on next track poll
+        if result.found {
+            if let Ok(mut guard) = self.cache.lock() {
+                if guard.len() >= 50 {
+                    guard.clear();
+                }
+                guard.insert(key, result.clone());
             }
-            guard.insert(key, result.clone());
         }
         result
     }
@@ -125,7 +158,97 @@ fn fetch_from_lrclib(track: &str, artist: &str) -> LyricsResult {
         }
     }
 
+    // Fallback: strip "(feat. ...)", "[...]", "- Remastered..." suffixes from track title
+    let cleaned = clean_track_title(track);
+    if !cleaned.is_empty() && cleaned != track {
+        let q_clean = if artist.is_empty() {
+            cleaned
+        } else {
+            format!("{cleaned} {artist}")
+        };
+        let fallback_url = format!("https://lrclib.net/api/search?q={}", url_encode(&q_clean));
+        if let Ok(resp) = agent.get(&fallback_url).call() {
+            if let Ok(items) = resp.into_json::<Vec<LrcLibItem>>() {
+                if let Some(best) = items
+                    .into_iter()
+                    .find(|i| i.synced_lyrics.is_some() || i.plain_lyrics.is_some())
+                {
+                    return build_result(best);
+                }
+            }
+        }
+    }
+
     LyricsResult::default()
+}
+
+fn clean_track_title(raw: &str) -> String {
+    let mut s = raw.to_string();
+    for (open, close) in [('(', ')'), ('[', ']')] {
+        while let Some(start) = s.find(open) {
+            if let Some(end_rel) = s[start..].find(close) {
+                s.replace_range(start..=start + end_rel, "");
+            } else {
+                break;
+            }
+        }
+    }
+    if let Some(idx) = s.find(" - ") {
+        s.truncate(idx);
+    }
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[derive(Deserialize)]
+struct ItunesSearchResp {
+    results: Vec<ItunesTrackItem>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ItunesTrackItem {
+    artwork_url100: Option<String>,
+}
+
+fn fetch_itunes_hd_artwork(track: &str, artist: &str) -> Option<String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(4))
+        .build();
+    let term = if artist.is_empty() {
+        track.to_string()
+    } else {
+        format!("{track} {artist}")
+    };
+    let search_url = format!(
+        "https://itunes.apple.com/search?term={}&entity=song&limit=3",
+        url_encode(&term)
+    );
+    let resp = agent.get(&search_url).call().ok()?;
+    let parsed: ItunesSearchResp = resp.into_json().ok()?;
+    let raw_url = parsed
+        .results
+        .into_iter()
+        .find_map(|item| item.artwork_url100)?;
+    let hd_url = raw_url
+        .replace("100x100bb", "1200x1200bb")
+        .replace("100x100", "1200x1200");
+
+    let img_resp = agent.get(&hd_url).call().ok()?;
+    let content_type = img_resp.content_type().to_string();
+    let mime = if content_type.starts_with("image/") {
+        content_type
+    } else {
+        "image/jpeg".to_string()
+    };
+
+    let mut bytes = Vec::with_capacity(128 * 1024);
+    let mut reader = img_resp.into_reader().take(4 * 1024 * 1024);
+    reader.read_to_end(&mut bytes).ok()?;
+    if bytes.is_empty() {
+        return None;
+    }
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Some(format!("data:{mime};base64,{b64}"))
 }
 
 fn build_result(item: LrcLibItem) -> LyricsResult {

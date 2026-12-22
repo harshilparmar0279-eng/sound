@@ -34,6 +34,7 @@ struct WidgetState {
 
 pub struct TrayAndWidgetController {
     app: AppHandle,
+    _app_tray: Mutex<Option<TrayIcon>>,
     tray: Mutex<Option<TrayIcon>>,
     widget: Arc<(Mutex<WidgetState>, Condvar)>,
 }
@@ -184,6 +185,36 @@ impl TrayAndWidgetController {
 }
 
 pub fn start_tray_and_widget(app: AppHandle, cfg: &AppConfig) -> TrayAndWidgetController {
+    // Persistent app icon in the Windows taskbar system tray to reopen/focus the main window
+    let app_tray_icon = build_app_brand_icon(32);
+    let app_for_main_tray = app.clone();
+    let app_tray = TrayIconBuilder::with_id("app-main-tray")
+        .icon(app_tray_icon)
+        .tooltip("Music Companion")
+        .on_tray_icon_event(move |_tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                if let Some(win) = app_for_main_tray.get_webview_window("main") {
+                    let is_vis = win.is_visible().unwrap_or(false);
+                    let is_min = win.is_minimized().unwrap_or(false);
+                    let is_foc = win.is_focused().unwrap_or(false);
+                    if is_vis && !is_min && is_foc {
+                        let _ = win.minimize();
+                    } else {
+                        let _ = win.unminimize();
+                        let _ = win.show();
+                        let _ = win.set_focus();
+                    }
+                }
+            }
+        })
+        .build(&app)
+        .ok();
+
     let icon = build_music_note_tray_icon();
     let app_for_click = app.clone();
 
@@ -234,6 +265,7 @@ pub fn start_tray_and_widget(app: AppHandle, cfg: &AppConfig) -> TrayAndWidgetCo
 
     let ctrl = TrayAndWidgetController {
         app,
+        _app_tray: Mutex::new(app_tray),
         tray: Mutex::new(tray),
         widget,
     };
@@ -476,6 +508,92 @@ pub fn update_sound_widget_position(app: AppHandle, x_pct: f64, y_pct: f64) -> R
         ctrl.sync_from_config(&updated);
     }
     Ok(())
+}
+
+/// Generates the crisp dark rounded-square brand icon with white capsule notch (taskbar & app tray).
+pub fn build_app_brand_icon(size: usize) -> Image<'static> {
+    let s = size.max(16);
+    let sf = s as f32;
+    let mut rgba = vec![0u8; s * s * 4];
+
+    let blend_px = |px: usize, py: usize, r: u8, g: u8, b: u8, a: f32, buf: &mut [u8]| {
+        if a <= 0.001 {
+            return;
+        }
+        let idx = (py * s + px) * 4;
+        let sa = a.clamp(0.0, 1.0);
+        let da = buf[idx + 3] as f32 / 255.0;
+        let out_a = sa + da * (1.0 - sa);
+        if out_a <= 0.0001 {
+            return;
+        }
+        let blend = |sc: u8, dc: u8| -> u8 {
+            (((sc as f32 * sa) + (dc as f32 * da * (1.0 - sa))) / out_a)
+                .round()
+                .clamp(0.0, 255.0) as u8
+        };
+        buf[idx] = blend(r, buf[idx]);
+        buf[idx + 1] = blend(g, buf[idx + 1]);
+        buf[idx + 2] = blend(b, buf[idx + 2]);
+        buf[idx + 3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
+    };
+
+    let sd_round_rect = |x: f32, y: f32, cx: f32, cy: f32, hx: f32, hy: f32, rad: f32| -> f32 {
+        let qx = (x - cx).abs() - (hx - rad);
+        let qy = (y - cy).abs() - (hy - rad);
+        let ox = qx.max(0.0);
+        let oy = qy.max(0.0);
+        (ox * ox + oy * oy).sqrt() + qx.max(qy).min(0.0) - rad
+    };
+
+    let c = sf * 0.5;
+    let bg_half = sf * 0.44;
+    let bg_rad = sf * 0.14;
+    let pill_hx = sf * 0.34;
+    let pill_hy = sf * 0.15;
+    let dot_x = sf * 0.33;
+    let dot_r = sf * 0.056;
+
+    for y in 0..s {
+        for x in 0..s {
+            let fx = x as f32 + 0.5;
+            let fy = y as f32 + 0.5;
+
+            // Dark slate/black rounded tile
+            let d_bg = sd_round_rect(fx, fy, c, c, bg_half, bg_half, bg_rad);
+            let a_bg = (0.75 - d_bg).clamp(0.0, 1.0);
+            if a_bg > 0.0 {
+                blend_px(x, y, 18, 18, 22, a_bg, &mut rgba);
+            }
+            // Subtle crisp border rim
+            let d_rim = d_bg.abs();
+            let a_rim = ((0.9 - d_rim) * 0.28).clamp(0.0, 1.0);
+            if a_rim > 0.0 && a_bg > 0.1 {
+                blend_px(x, y, 255, 255, 255, a_rim, &mut rgba);
+            }
+
+            // White horizontal capsule/notch
+            let d_pill = sd_round_rect(fx, fy, c, c, pill_hx, pill_hy, pill_hy);
+            let a_pill = (0.75 - d_pill).clamp(0.0, 1.0);
+            if a_pill > 0.0 {
+                blend_px(x, y, 248, 248, 250, a_pill, &mut rgba);
+            }
+
+            // Dark inner dot + track inside capsule
+            let d_dot = ((fx - dot_x).powi(2) + (fy - c).powi(2)).sqrt() - dot_r;
+            let a_dot = (0.75 - d_dot).clamp(0.0, 1.0);
+            if a_dot > 0.0 {
+                blend_px(x, y, 14, 14, 18, a_dot, &mut rgba);
+            }
+            let d_bar = sd_round_rect(fx, fy, sf * 0.58, c, sf * 0.125, sf * 0.032, sf * 0.032);
+            let a_bar = (0.75 - d_bar).clamp(0.0, 1.0);
+            if a_bar > 0.0 {
+                blend_px(x, y, 14, 14, 18, a_bar, &mut rgba);
+            }
+        }
+    }
+
+    Image::new_owned(rgba, s as u32, s as u32)
 }
 
 /// Generates a crisp white beamed eighth-note icon (32x32 RGBA) for the Windows system tray.

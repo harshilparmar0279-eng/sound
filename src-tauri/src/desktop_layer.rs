@@ -11,8 +11,7 @@ use windows::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
 };
 use windows::Win32::UI::Shell::{
-    SHQueryUserNotificationState, QUNS_ACCEPTS_NOTIFICATIONS, QUNS_BUSY,
-    QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+    SHQueryUserNotificationState, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, FindWindowExW, FindWindowW, GetDesktopWindow, GetForegroundWindow,
@@ -252,11 +251,11 @@ fn detach_from_workerw(app: &AppHandle) {
 fn is_desktop_obscured_or_locked() -> bool {
     unsafe {
         if let Ok(quns) = SHQueryUserNotificationState() {
-            if quns == QUNS_RUNNING_D3D_FULL_SCREEN || quns == QUNS_PRESENTATION_MODE {
-                return true;
-            }
-            if quns != QUNS_ACCEPTS_NOTIFICATIONS && quns != QUNS_BUSY {
-                // QUNS_NOT_PRESENT (screen off / locked workstation)
+            // Only hide for fullscreen D3D / presentation / locked/screen-off; allow QUIET_TIME (Focus Assist)
+            if quns == QUNS_RUNNING_D3D_FULL_SCREEN
+                || quns == QUNS_PRESENTATION_MODE
+                || quns.0 == 1
+            {
                 return true;
             }
         }

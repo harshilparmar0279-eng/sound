@@ -214,6 +214,8 @@ function startLyricsPreviewLoop(state) {
       timeSec: ts / 1000,
       fft: state.fft || { bass: 0.14, mid: 0.14, high: 0.14 },
       thumbnailUrl: m?.is_active ? m.thumbnail_base64 : null,
+      trackTitle: m?.is_active ? m.title || "" : "",
+      trackArtist: m?.is_active ? m.artist || "" : "",
       liveSceneId: state.config.desktop_live_scene || state.config.ls_live_scene || "light-wall",
     });
   };

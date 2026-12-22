@@ -113,6 +113,15 @@ fn capture_while_active(app: &AppHandle, active: &Arc<(Mutex<bool>, Condvar)>) {
         let Ok(device) = enumerator.GetDefaultAudioEndpoint(eRender, eConsole) else {
             return;
         };
+        let active_device_id = device
+            .GetId()
+            .ok()
+            .map(|pw| {
+                let s = pw.to_string().unwrap_or_default();
+                CoTaskMemFree(Some(pw.0 as *const _));
+                s
+            })
+            .unwrap_or_default();
         let Ok(audio_client) = device.Activate::<IAudioClient>(CLSCTX_ALL, None) else {
             return;
         };
@@ -150,6 +159,7 @@ fn capture_while_active(app: &AppHandle, active: &Arc<(Mutex<bool>, Condvar)>) {
         let mut smooth_bass = 0.0f32;
         let mut smooth_mid = 0.0f32;
         let mut smooth_high = 0.0f32;
+        let mut ticks_since_endpoint_check: u32 = 0;
 
         loop {
             let still_active = active.0.lock().map(|g| *g).unwrap_or(false);
@@ -157,34 +167,58 @@ fn capture_while_active(app: &AppHandle, active: &Arc<(Mutex<bool>, Condvar)>) {
                 break;
             }
 
+            ticks_since_endpoint_check += 1;
+            if ticks_since_endpoint_check >= 30 {
+                ticks_since_endpoint_check = 0;
+                if let Ok(cur_dev) = enumerator.GetDefaultAudioEndpoint(eRender, eConsole) {
+                    if let Ok(pw) = cur_dev.GetId() {
+                        let cur_id = pw.to_string().unwrap_or_default();
+                        CoTaskMemFree(Some(pw.0 as *const _));
+                        if !active_device_id.is_empty() && cur_id != active_device_id {
+                            // Default Windows output changed (e.g., Bluetooth headphones switched); rebind immediately
+                            break;
+                        }
+                    }
+                }
+            }
+
             mono_ring.clear();
 
-            if let Ok(mut packet_size) = capture_client.GetNextPacketSize() {
-                while packet_size > 0 {
-                    let mut data_ptr: *mut u8 = std::ptr::null_mut();
-                    let mut frames: u32 = 0;
-                    let mut flags: u32 = 0;
+            match capture_client.GetNextPacketSize() {
+                Ok(mut packet_size) => {
+                    while packet_size > 0 {
+                        let mut data_ptr: *mut u8 = std::ptr::null_mut();
+                        let mut frames: u32 = 0;
+                        let mut flags: u32 = 0;
 
-                    if capture_client
-                        .GetBuffer(&mut data_ptr, &mut frames, &mut flags, None, None)
-                        .is_err()
-                    {
-                        break;
+                        if capture_client
+                            .GetBuffer(&mut data_ptr, &mut frames, &mut flags, None, None)
+                            .is_err()
+                        {
+                            break;
+                        }
+
+                        if frames > 0 && (flags & AUDCLNT_BUFFERFLAGS_SILENT_FLAG) == 0 && !data_ptr.is_null() {
+                            extract_mono_samples(
+                                data_ptr,
+                                frames as usize,
+                                channels,
+                                bits,
+                                is_float,
+                                &mut mono_ring,
+                            );
+                        }
+
+                        let _ = capture_client.ReleaseBuffer(frames);
+                        packet_size = match capture_client.GetNextPacketSize() {
+                            Ok(sz) => sz,
+                            Err(_) => break,
+                        };
                     }
-
-                    if frames > 0 && (flags & AUDCLNT_BUFFERFLAGS_SILENT_FLAG) == 0 && !data_ptr.is_null() {
-                        extract_mono_samples(
-                            data_ptr,
-                            frames as usize,
-                            channels,
-                            bits,
-                            is_float,
-                            &mut mono_ring,
-                        );
-                    }
-
-                    let _ = capture_client.ReleaseBuffer(frames);
-                    packet_size = capture_client.GetNextPacketSize().unwrap_or(0);
+                }
+                Err(_) => {
+                    // Device invalidated / unplugged: exit capture loop so run_fft_worker re-binds
+                    break;
                 }
             }
 

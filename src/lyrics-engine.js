@@ -241,6 +241,8 @@ export class LyricsRenderer {
     timeSec,
     fft = { bass: 0.12, mid: 0.12, high: 0.12 },
     thumbnailUrl = null,
+    trackTitle = "",
+    trackArtist = "",
     liveSceneId = "light-wall",
   }) {
     this.updateArtwork(thumbnailUrl);
@@ -350,6 +352,8 @@ export class LyricsRenderer {
         isLightBg,
         bg,
         thumbnailUrl,
+        trackTitle,
+        trackArtist,
       });
       return;
     }
@@ -368,6 +372,8 @@ export class LyricsRenderer {
         isLightBg,
         bg,
         thumbnailUrl,
+        trackTitle,
+        trackArtist,
       });
       return;
     }
@@ -386,6 +392,8 @@ export class LyricsRenderer {
         isLightBg,
         bg,
         thumbnailUrl,
+        trackTitle,
+        trackArtist,
         isAlbumColor: (config.lyrics_color || "#ffffff") === "album",
         albumPalette: this.albumPalette,
       });
