@@ -48,30 +48,74 @@ export class FlashEngine {
   constructor(contentEl, isPreview = false) {
     this.contentEl = contentEl;
     this.isPreview = isPreview;
-    this.lastSig = "";
+    this.stageEl = null;
+    this.verseEl = null;
+    this.dropEl = null;
+    this.wipeEl = null;
+    this.renderedMode = "";
+    this.renderedKey = "";
     this.inverted = false;
     this.lastFlipAt = 0;
     this.lastMode = "verse";
+    this.lastDropKey = "";
     this.lastDropWord = "";
+    this.wipeStartMs = 0;
     this.wipeUntil = 0;
     this.wipeWord = "";
+    this.lastFrameMs = 0;
+    this.punchScale = 1;
+    this.shakeX = 0;
+    this.shakeY = 0;
+    this.driftZ = 0;
   }
 
   reset() {
-    this.lastSig = "";
+    this.stageEl = null;
+    this.verseEl = null;
+    this.dropEl = null;
+    this.wipeEl = null;
+    this.renderedMode = "";
+    this.renderedKey = "";
     this.inverted = false;
     this.lastFlipAt = 0;
     this.lastMode = "verse";
+    this.lastDropKey = "";
     this.lastDropWord = "";
+    this.wipeStartMs = 0;
     this.wipeUntil = 0;
     this.wipeWord = "";
+    this.lastFrameMs = 0;
+    this.punchScale = 1;
+    this.shakeX = 0;
+    this.shakeY = 0;
+    this.driftZ = 0;
   }
 
-  render({ activeLines, positionMs, nowMs, config, textColor, albumRgb, isLightBg, hasArtwork, fft }) {
+  ensureStage() {
+    if (!this.stageEl || !this.contentEl.contains(this.stageEl)) {
+      this.contentEl.innerHTML = `<div class="le-flash-stage ${this.isPreview ? "is-preview" : ""}"></div>`;
+      this.stageEl = this.contentEl.querySelector(".le-flash-stage");
+      this.renderedMode = "";
+      this.renderedKey = "";
+    }
+    return this.stageEl;
+  }
+
+  render({ activeLines, positionMs, nowMs = performance.now(), config, textColor, albumRgb, bg = "black", isLightBg, hasArtwork, fft }) {
     if (!activeLines || activeLines.length === 0) return;
+    const stage = this.ensureStage();
+    if (!stage) return;
+
+    const perfMode = config.performance_mode || "best";
+    if (perfMode === "light" && this.lastFrameMs && nowMs - this.lastFrameMs < 32) {
+      return;
+    }
+    const dt = this.lastFrameMs ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000)) : 0.016;
+    this.lastFrameMs = nowMs;
 
     const intensity = Math.max(0, Math.min(100, Number(config.lyrics_intensity ?? 70))) / 100;
     const beatInvert = config.lyrics_beat_invert !== false;
+    const isTranslucentBg = bg === "cover" || bg === "aura" || bg === "live";
     const bass = Number(fft?.bass || 0);
 
     // Find active line
@@ -100,7 +144,8 @@ export class FlashEngine {
     // Trigger giant letter fly-through wipe when transitioning from drop -> verse
     if (this.lastMode === "drop" && !dropMode && this.lastDropWord) {
       this.wipeWord = this.lastDropWord;
-      this.wipeUntil = nowMs + 250;
+      this.wipeStartMs = nowMs;
+      this.wipeUntil = nowMs + 240;
       this.inverted = false;
     }
 
@@ -113,6 +158,11 @@ export class FlashEngine {
       accentHex = `rgb(${Math.min(255, r + 45)}, ${Math.min(255, g + 15)}, ${Math.min(255, b + 25)})`;
     }
 
+    stage.style.setProperty("--flash-accent", accentHex);
+    stage.classList.toggle("is-translucent-bg", isTranslucentBg);
+
+    const springK = 1 - Math.exp(-16 * dt);
+
     if (dropMode) {
       const currWord = words[wordIdx]?.word || currLine.text || "";
       const prevLine = lineIdx > 0 ? activeLines[lineIdx - 1] : null;
@@ -123,6 +173,10 @@ export class FlashEngine {
       const dropKey = `${lineIdx}:${wordIdx}:${currWord}`;
       if (dropKey !== this.lastDropKey) {
         this.lastDropKey = dropKey;
+        this.punchScale = 1 + intensity * 0.16;
+        const mag = intensity * (this.isPreview ? 2.5 : 8) * (0.45 + bass * 0.55);
+        this.shakeX = (Math.random() > 0.5 ? 1 : -1) * mag;
+        this.shakeY = (Math.random() > 0.5 ? 1 : -1) * mag * 0.55;
         if (beatInvert && nowMs - this.lastFlipAt >= 330) {
           this.inverted = !this.inverted;
           this.lastFlipAt = nowMs;
@@ -130,69 +184,117 @@ export class FlashEngine {
       } else if (beatInvert && bass > 0.72 && nowMs - this.lastFlipAt >= 340) {
         this.inverted = !this.inverted;
         this.lastFlipAt = nowMs;
+        this.punchScale = Math.max(this.punchScale, 1 + intensity * 0.11);
       }
 
       this.lastMode = "drop";
       this.lastDropWord = currWord;
 
       const isLightPolarity = beatInvert ? this.inverted : isLightBg;
-      const shakePx = (intensity * (this.isPreview ? 2.5 : 7) * (0.4 + bass * 0.6)).toFixed(1);
-      const punchScale = (1 + intensity * 0.14).toFixed(3);
-      const sig = `drop|${dropKey}|${isLightPolarity ? 1 : 0}|${intensity.toFixed(2)}`;
-      if (sig === this.lastSig) return;
-      this.lastSig = sig;
+      stage.classList.toggle("polarity-light", isLightPolarity);
+      stage.classList.toggle("polarity-dark", !isLightPolarity);
 
-      this.contentEl.innerHTML = `
-        <div class="le-flash-stage ${this.isPreview ? "is-preview" : ""} ${isLightPolarity ? "polarity-light" : "polarity-dark"}" style="--flash-accent:${accentHex};--flash-punch:${punchScale};--flash-shake:${shakePx}px;">
+      if (this.renderedMode !== "drop" || this.renderedKey !== dropKey) {
+        this.renderedMode = "drop";
+        this.renderedKey = dropKey;
+        this.verseEl = null;
+        this.wipeEl = null;
+        stage.innerHTML = `
           <div class="le-flash-drop-scene">
             ${echo2 ? `<div class="le-flash-echo e2">${escapeHtml(echo2)}</div>` : ""}
             ${echo1 ? `<div class="le-flash-echo e1">${escapeHtml(echo1)}</div>` : ""}
             <div class="le-flash-hero">${escapeHtml(currWord)}</div>
           </div>
-        </div>
-      `;
+        `;
+        this.dropEl = stage.querySelector(".le-flash-drop-scene");
+      }
+
+      // Smooth spring settle toward 1.0
+      this.punchScale += (1 - this.punchScale) * springK;
+      this.shakeX += (0 - this.shakeX) * springK;
+      this.shakeY += (0 - this.shakeY) * springK;
+      if (this.dropEl) {
+        this.dropEl.style.transform = `translate3d(${this.shakeX.toFixed(2)}px, ${this.shakeY.toFixed(2)}px, 0) scale(${this.punchScale.toFixed(4)})`;
+      }
       return;
     }
 
     this.lastMode = "verse";
     this.lastDropKey = "";
     const isLightPolarity = isLightBg;
+    stage.classList.toggle("polarity-light", isLightPolarity);
+    stage.classList.toggle("polarity-dark", !isLightPolarity);
+
     const blockIdx = Math.floor(lineIdx / 3);
     const blockStart = blockIdx * 3;
     const blockLines = activeLines.slice(blockStart, blockStart + 3);
     const localActive = lineIdx - blockStart;
 
-    const rowsState = blockLines.map((ln, idx) => {
-      if (idx > localActive) return "";
-      const lWords = buildWordsForLine(ln);
-      if (idx < localActive) return lWords.map((w) => w.word).join(" ");
-      return lWords
-        .filter((w) => w.start_ms <= positionMs + 40)
-        .map((w) => w.word)
-        .join(" ");
-    });
+    const verseKey = `verse:${blockStart}`;
+    if (this.renderedMode !== "verse" || this.renderedKey !== verseKey) {
+      this.renderedMode = "verse";
+      this.renderedKey = verseKey;
+      this.dropEl = null;
+      this.driftZ = 0;
 
-    const showWipe = nowMs < this.wipeUntil && this.wipeWord;
-    const sig = `verse|${blockStart}|${localActive}|${rowsState.join("|")}|${isLightPolarity ? 1 : 0}|${accentHex}|${showWipe ? 1 : 0}|${intensity.toFixed(2)}`;
-    if (sig === this.lastSig) return;
-    this.lastSig = sig;
+      const rowsHtml = blockLines
+        .map((ln, idx) => {
+          const lWords = buildWordsForLine(ln);
+          const isEmphatic = idx === 1;
+          const wordsHtml = lWords
+            .map((w, wi) => `<span class="le-flash-word" data-w="${wi}">${escapeHtml(w.word)}</span>`)
+            .join(" ");
+          return `<div class="le-flash-verse-row ${isEmphatic ? "is-accent" : ""}" data-r="${idx}">${wordsHtml}</div>`;
+        })
+        .join("");
 
-    const rowsHtml = rowsState
-      .map((txt, idx) => {
-        if (!txt) return "";
-        const isEmphatic = idx === 1;
-        return `<div class="le-flash-verse-row ${isEmphatic ? "is-accent" : ""}">${escapeHtml(txt)}</div>`;
-      })
-      .filter(Boolean)
-      .join("");
+      stage.innerHTML = `
+        <div class="le-flash-verse-stack">${rowsHtml}</div>
+        <div class="le-flash-wipe" style="opacity:0;pointer-events:none;"></div>
+      `;
+      this.verseEl = stage.querySelector(".le-flash-verse-stack");
+      this.wipeEl = stage.querySelector(".le-flash-wipe");
+    }
 
-    this.contentEl.innerHTML = `
-      <div class="le-flash-stage ${this.isPreview ? "is-preview" : ""} ${isLightPolarity ? "polarity-light" : "polarity-dark"}" style="--flash-accent:${accentHex};">
-        <div class="le-flash-verse-stack">
-          ${rowsHtml}
-        </div>
-        ${showWipe ? `<div class="le-flash-wipe">${escapeHtml(this.wipeWord)}</div>` : ""}
-      </div>
-    `;
+    // Reveal words cleanly without destroying DOM
+    if (this.verseEl) {
+      const rowEls = this.verseEl.querySelectorAll(".le-flash-verse-row");
+      blockLines.forEach((ln, idx) => {
+        const rowEl = rowEls[idx];
+        if (!rowEl) return;
+        const lWords = buildWordsForLine(ln);
+        const revCount =
+          idx < localActive
+            ? lWords.length
+            : idx === localActive
+            ? lWords.filter((w) => w.start_ms <= positionMs + 40).length
+            : 0;
+        rowEl.classList.toggle("is-active", revCount > 0);
+        const wordEls = rowEl.querySelectorAll(".le-flash-word");
+        wordEls.forEach((wEl, wi) => {
+          wEl.classList.toggle("is-revealed", wi < revCount);
+        });
+      });
+
+      this.driftZ += (26 - this.driftZ) * (1 - Math.exp(-0.75 * dt));
+      this.verseEl.style.transform = `translate3d(0, 0, ${this.driftZ.toFixed(2)}px)`;
+    }
+
+    // Smooth 240ms exponential fly-through wipe
+    if (this.wipeEl) {
+      if (nowMs < this.wipeUntil && this.wipeWord) {
+        const p = Math.max(0, Math.min(1, (nowMs - this.wipeStartMs) / 240));
+        const expScale = Math.pow(14, p);
+        const rot = -8 * p;
+        const op = Math.max(0, 1 - p);
+        if (this.wipeEl.textContent !== this.wipeWord) {
+          this.wipeEl.textContent = this.wipeWord;
+        }
+        this.wipeEl.style.opacity = op.toFixed(3);
+        this.wipeEl.style.transform = `translate3d(0, 0, 0) scale(${expScale.toFixed(3)}) rotateZ(${rot.toFixed(2)}deg)`;
+      } else {
+        this.wipeEl.style.opacity = "0";
+      }
+    }
   }
 }

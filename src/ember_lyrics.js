@@ -75,20 +75,51 @@ export class EmberEngine {
     this.grainCanvas = null;
     this.grainCtx = null;
     this.fgHost = null;
-    this.lastDomSig = "";
+    this.resizeObs = null;
+    this.canvasDims = { w: 0, h: 0 };
+    this.lastSceneKey = "";
     this.lastGrainMs = 0;
+    this.lastFrameMs = 0;
   }
 
   reset() {
+    if (this.resizeObs) {
+      this.resizeObs.disconnect();
+      this.resizeObs = null;
+    }
     this.rootEl = null;
     this.grainCanvas = null;
     this.grainCtx = null;
     this.fgHost = null;
-    this.lastDomSig = "";
+    this.canvasDims = { w: 0, h: 0 };
+    this.lastSceneKey = "";
+    this.lastGrainMs = 0;
+    this.lastFrameMs = 0;
   }
 
-  ensureDom(stageRect) {
+  syncCanvasSize(rect, perfMode = "best") {
+    if (!this.grainCanvas || !this.grainCtx || !rect) return null;
+    const maxDpr = perfMode === "light" ? 1 : perfMode === "balanced" ? 1.5 : 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const w = Math.max(160, Math.round(rect.width));
+    const h = Math.max(90, Math.round(rect.height));
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    if (this.grainCanvas.width !== pw || this.grainCanvas.height !== ph) {
+      this.grainCanvas.width = pw;
+      this.grainCanvas.height = ph;
+    }
+    this.grainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.canvasDims = { w, h };
+    return this.canvasDims;
+  }
+
+  ensureDom(stageRect, perfMode) {
     if (!this.rootEl || !this.contentEl.contains(this.rootEl)) {
+      if (this.resizeObs) {
+        this.resizeObs.disconnect();
+        this.resizeObs = null;
+      }
       this.contentEl.innerHTML = `
         <div class="le-ember-root ${this.isPreview ? "is-preview" : ""}">
           <div class="le-ember-fg"></div>
@@ -99,19 +130,23 @@ export class EmberEngine {
       this.fgHost = this.contentEl.querySelector(".le-ember-fg");
       this.grainCanvas = this.contentEl.querySelector(".le-ember-grain");
       this.grainCtx = this.grainCanvas?.getContext("2d") || null;
+      this.lastSceneKey = "";
+
+      if (typeof ResizeObserver !== "undefined" && this.rootEl) {
+        this.resizeObs = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+              this.syncCanvasSize(entry.contentRect, perfMode);
+            }
+          }
+        });
+        this.resizeObs.observe(this.rootEl);
+      }
     }
     if (!this.grainCanvas || !this.grainCtx || !this.rootEl) return null;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.max(160, Math.round(stageRect.width));
-    const h = Math.max(90, Math.round(stageRect.height));
-    const pw = Math.round(w * dpr);
-    const ph = Math.round(h * dpr);
-    if (this.grainCanvas.width !== pw || this.grainCanvas.height !== ph) {
-      this.grainCanvas.width = pw;
-      this.grainCanvas.height = ph;
-    }
-    this.grainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h };
+    const rect = this.rootEl.getBoundingClientRect();
+    const useRect = rect.width > 0 && rect.height > 0 ? rect : stageRect;
+    return this.syncCanvasSize(useRect, perfMode);
   }
 
   drawFilmScratches(w, h, grainPct, isFlash, isLightBg) {
@@ -152,11 +187,16 @@ export class EmberEngine {
     }
   }
 
-  render({ stageRect, activeLines, positionMs, nowMs, config, textColor, albumRgb, bg, isLightBg, hasArtwork, fft }) {
-    const dims = this.ensureDom(stageRect);
+  render({ stageRect, activeLines, positionMs, nowMs = performance.now(), config, textColor, albumRgb, bg, isLightBg, hasArtwork, fft }) {
+    const perfMode = config.performance_mode || "best";
+    if (perfMode === "light" && this.lastFrameMs && nowMs - this.lastFrameMs < 32) {
+      return;
+    }
+    this.lastFrameMs = nowMs;
+
+    const dims = this.ensureDom(stageRect, perfMode);
     if (!dims || !activeLines || activeLines.length === 0) return;
 
-    const perfMode = config.performance_mode || "best";
     const grainPct = Math.max(0, Math.min(100, Number(config.lyrics_grain ?? 65))) / 100;
     const colorFlash = config.lyrics_color_flash !== false;
     const bass = Number(fft?.bass || 0);
@@ -183,22 +223,19 @@ export class EmberEngine {
       }
     }
 
-    const revWords = words.slice(0, wordIdx + 1);
     const isFinalWord = wordIdx === words.length - 1;
-
-    // Determine choreography mode: Climax Serif Slam vs Sweep vs Vertical Stack vs Staccato
     const isClimaxSlam =
       words.length >= 2 &&
       words.length <= 3 &&
       isFinalWord &&
-      (words[words.length - 1].word.length <= 8) &&
-      (lineIdx % 2 === 1);
+      words[words.length - 1].word.length <= 8 &&
+      lineIdx % 2 === 1;
 
     const isStackMode = words.length >= 4;
     const isStaccato = words.length === 1;
 
     let isFlashFrame = false;
-    let climaxPhase = 0; // 1 = Crimson Flash + Black Serif, 2 = Blackout + White Serif + Crimson Ghost
+    let climaxPhase = 0;
 
     if (isClimaxSlam) {
       const climaxElapsed = Math.max(0, positionMs - (words[wordIdx].start_ms || 0));
@@ -215,7 +252,7 @@ export class EmberEngine {
       isFlashFrame = colorFlash;
     }
 
-    // Update 16mm grain at ~14fps (70ms)
+    // Authentic ~14fps analog 16mm grain/scratches
     const grainInterval = perfMode === "light" ? 110 : 70;
     if (nowMs - this.lastGrainMs >= grainInterval) {
       this.lastGrainMs = nowMs;
@@ -223,47 +260,56 @@ export class EmberEngine {
     }
 
     const translucent = bg === "cover" || bg === "aura" || bg === "live";
-    if (isLightBg) {
-      this.rootEl.style.background = "transparent";
-    } else if (isFlashFrame) {
-      this.rootEl.style.background = `radial-gradient(circle at 50% 50%, ${pal.darkCenter} 0%, ${pal.darkEdge} 100%)`;
-    } else {
-      this.rootEl.style.background = translucent ? "transparent" : "#000000";
-    }
-
-    const domSig = `${lineIdx}|${wordIdx}|${climaxPhase}|${isFlashFrame ? 1 : 0}|${isLightBg ? 1 : 0}|${pal.accent}`;
-    if (domSig === this.lastDomSig) return;
-    this.lastDomSig = domSig;
-
+    this.rootEl.classList.toggle("is-translucent-bg", translucent);
     this.rootEl.style.setProperty("--ember-accent", pal.accent);
     this.rootEl.classList.toggle("is-flash", isFlashFrame && !isLightBg);
     this.rootEl.classList.toggle("is-light-bg", isLightBg);
 
-    if (climaxPhase > 0) {
-      const leadPhrase = words.slice(0, -1).map((w) => w.word).join(" ");
-      const climaxWord = words[words.length - 1].word;
-      this.fgHost.innerHTML = `
-        <div class="le-ember-climax phase-${climaxPhase}">
-          <div class="le-ember-climax-serif">${escapeHtml(climaxWord)}</div>
-          <div class="le-ember-climax-lead">${escapeHtml(leadPhrase)}</div>
-        </div>
-      `;
-    } else if (isStackMode) {
-      this.fgHost.innerHTML = `
-        <div class="le-ember-stack">
-          ${revWords.map((w) => `<div class="le-ember-stack-row">${escapeHtml(w.word)}</div>`).join("")}
-        </div>
-      `;
-    } else if (isStaccato) {
-      this.fgHost.innerHTML = `
-        <div class="le-ember-staccato">${escapeHtml(revWords[revWords.length - 1]?.word || "")}</div>
-      `;
+    if (translucent || isLightBg) {
+      this.rootEl.style.background = "transparent";
+    } else if (isFlashFrame) {
+      this.rootEl.style.background = `radial-gradient(circle at 50% 50%, ${pal.darkCenter} 0%, ${pal.darkEdge} 100%)`;
     } else {
-      this.fgHost.innerHTML = `
-        <div class="le-ember-sweep">
-          ${revWords.map((w) => `<span class="le-ember-sweep-word">${escapeHtml(w.word)}</span>`).join(" ")}
-        </div>
-      `;
+      this.rootEl.style.background = "#000000";
+    }
+
+    const modeKey = climaxPhase > 0 ? `climax:${climaxPhase}` : isStackMode ? "stack" : isStaccato ? "staccato" : "sweep";
+    const sceneKey = `${lineIdx}|${modeKey}`;
+
+    if (sceneKey !== this.lastSceneKey) {
+      this.lastSceneKey = sceneKey;
+      if (climaxPhase > 0) {
+        const leadPhrase = words.slice(0, -1).map((w) => w.word).join(" ");
+        const climaxWord = words[words.length - 1].word;
+        this.fgHost.innerHTML = `
+          <div class="le-ember-climax phase-${climaxPhase}">
+            <div class="le-ember-climax-serif">${escapeHtml(climaxWord)}</div>
+            <div class="le-ember-climax-lead">${escapeHtml(leadPhrase)}</div>
+          </div>
+        `;
+      } else if (isStackMode) {
+        this.fgHost.innerHTML = `
+          <div class="le-ember-stack">
+            ${words.map((w, wi) => `<div class="le-ember-stack-row" data-w="${wi}">${escapeHtml(w.word)}</div>`).join("")}
+          </div>
+        `;
+      } else if (isStaccato) {
+        this.fgHost.innerHTML = `<div class="le-ember-staccato">${escapeHtml(words[0]?.word || "")}</div>`;
+      } else {
+        this.fgHost.innerHTML = `
+          <div class="le-ember-sweep">
+            ${words.map((w, wi) => `<span class="le-ember-sweep-word" data-w="${wi}">${escapeHtml(w.word)}</span>`).join(" ")}
+          </div>
+        `;
+      }
+    }
+
+    // Reveal word elements smoothly via class toggle without rebuilding DOM
+    if (climaxPhase === 0 && !isStaccato) {
+      const sel = isStackMode ? ".le-ember-stack-row" : ".le-ember-sweep-word";
+      this.fgHost.querySelectorAll(sel).forEach((el, idx) => {
+        el.classList.toggle("is-revealed", idx <= wordIdx);
+      });
     }
   }
 }

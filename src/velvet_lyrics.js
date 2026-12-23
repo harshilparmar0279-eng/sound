@@ -66,7 +66,6 @@ function deriveDuotonePair(config, textColor, albumRgb, hasArtwork) {
 }
 
 function replaceLatinDots(text) {
-  // Replace lowercase i/j with dotless forms + crisp 4-point sparkle in sculptural mode
   return String(text || "").replace(/i/g, "ı✦").replace(/j/g, "ȷ✦");
 }
 
@@ -86,10 +85,14 @@ export class VelvetEngine {
     this.canvas = null;
     this.ctx = null;
     this.typeHost = null;
-    this.lastTypeSig = "";
+    this.resizeObs = null;
+    this.canvasDims = { w: 0, h: 0, dpr: 1 };
+    this.lastSceneKey = "";
     this.lastFrameMs = 0;
     this.wipeStartMs = -1;
     this.lastWipeKey = "";
+    this.glitchEnergy = 0;
+    this.starScale = 1;
     this.stars = Array.from({ length: 20 }, (_, i) => ({
       x: ((i * 73 + 17) % 100) / 100,
       y: ((i * 41 + 29) % 100) / 100,
@@ -100,17 +103,46 @@ export class VelvetEngine {
   }
 
   reset() {
+    if (this.resizeObs) {
+      this.resizeObs.disconnect();
+      this.resizeObs = null;
+    }
     this.rootEl = null;
     this.canvas = null;
     this.ctx = null;
     this.typeHost = null;
-    this.lastTypeSig = "";
+    this.canvasDims = { w: 0, h: 0, dpr: 1 };
+    this.lastSceneKey = "";
+    this.lastFrameMs = 0;
     this.wipeStartMs = -1;
     this.lastWipeKey = "";
+    this.glitchEnergy = 0;
+    this.starScale = 1;
   }
 
-  ensureDom(stageRect) {
+  syncCanvasSize(rect, perfMode = "best") {
+    if (!this.canvas || !this.ctx || !rect) return null;
+    const maxDpr = perfMode === "light" ? 1 : perfMode === "balanced" ? 1.5 : 2.5;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const w = Math.max(160, Math.round(rect.width));
+    const h = Math.max(90, Math.round(rect.height));
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
+    }
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.canvasDims = { w, h, dpr };
+    return this.canvasDims;
+  }
+
+  ensureDom(stageRect, perfMode) {
     if (!this.rootEl || !this.contentEl.contains(this.rootEl)) {
+      if (this.resizeObs) {
+        this.resizeObs.disconnect();
+        this.resizeObs = null;
+      }
       this.contentEl.innerHTML = `
         <div class="le-velvet-root ${this.isPreview ? "is-preview" : ""}">
           <canvas class="le-velvet-canvas"></canvas>
@@ -121,28 +153,33 @@ export class VelvetEngine {
       this.canvas = this.contentEl.querySelector(".le-velvet-canvas");
       this.ctx = this.canvas?.getContext("2d") || null;
       this.typeHost = this.contentEl.querySelector(".le-velvet-type");
+      this.lastSceneKey = "";
+
+      if (typeof ResizeObserver !== "undefined" && this.rootEl) {
+        this.resizeObs = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+              this.syncCanvasSize(entry.contentRect, perfMode);
+            }
+          }
+        });
+        this.resizeObs.observe(this.rootEl);
+      }
     }
     if (!this.canvas || !this.ctx || !this.rootEl) return null;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(160, Math.round(stageRect.width));
-    const h = Math.max(90, Math.round(stageRect.height));
-    const pw = Math.round(w * dpr);
-    const ph = Math.round(h * dpr);
-    if (this.canvas.width !== pw || this.canvas.height !== ph) {
-      this.canvas.width = pw;
-      this.canvas.height = ph;
-    }
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h };
+    const rect = this.rootEl.getBoundingClientRect();
+    const useRect = rect.width > 0 && rect.height > 0 ? rect : stageRect;
+    return this.syncCanvasSize(useRect, perfMode);
   }
 
-  render({ stageRect, activeLines, positionMs, nowMs, config, textColor, albumRgb, bg, hasArtwork, fft }) {
+  render({ stageRect, activeLines, positionMs, nowMs = performance.now(), config, textColor, albumRgb, bg, hasArtwork, fft }) {
     const perfMode = config.performance_mode || "best";
-    const minFrameMs = perfMode === "light" ? 32 : 14;
-    if (nowMs - this.lastFrameMs < minFrameMs) return;
+    const minFrameMs = perfMode === "light" ? 32 : 0;
+    if (this.lastFrameMs && nowMs - this.lastFrameMs < minFrameMs) return;
+    const dt = this.lastFrameMs ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000)) : 0.016;
     this.lastFrameMs = nowMs;
 
-    const dims = this.ensureDom(stageRect);
+    const dims = this.ensureDom(stageRect, perfMode);
     if (!dims || !activeLines || activeLines.length === 0) return;
     const { w, h } = dims;
     const ctx = this.ctx;
@@ -171,14 +208,15 @@ export class VelvetEngine {
     const currLine = activeLines[lineIdx] || activeLines[0];
     const words = buildWordsForLine(currLine);
     const isDarkPhase = Math.floor(lineIdx / 2) % 2 === 0;
-    const fg = isDarkPhase ? pair.light : pair.dark;
+    const translucentBg = bg === "cover" || bg === "aura" || bg === "live";
+
+    const fg = translucentBg ? (isDarkPhase ? pair.light : "#ffffff") : isDarkPhase ? pair.light : pair.dark;
     const bgTone = isDarkPhase ? pair.dark : pair.light;
 
-    const translucentBg = bg === "cover" || bg === "aura" || bg === "live";
+    this.rootEl.classList.toggle("is-translucent-bg", translucentBg);
     this.rootEl.style.background = translucentBg ? "transparent" : bgTone;
     this.rootEl.style.setProperty("--velvet-fg", fg);
     this.rootEl.style.setProperty("--velvet-bg", bgTone);
-    this.rootEl.style.setProperty("--velvet-glitch", `${(glitchPct * (this.isPreview ? 3.5 : 8)).toFixed(1)}px`);
 
     // Trigger Concentric Heart Iris Wipe on pause > 1.4s
     const wipeKey = `wipe:${lineIdx}`;
@@ -210,13 +248,14 @@ export class VelvetEngine {
       ctx.restore();
     }
 
-    // Bottom Anchor Star (★)
-    const starScale = (this.isPreview ? 0.55 : 1) * (1 + bass * 0.28);
+    // Beat-synced Bottom Anchor Star (★) with smooth spring
+    const targetStarScale = (this.isPreview ? 0.55 : 1) * (1 + bass * 0.3);
+    this.starScale += (targetStarScale - this.starScale) * (1 - Math.exp(-14 * dt));
     const starTilt = Math.sin(tSec * 1.4) * 0.14;
     ctx.save();
     ctx.translate(w * 0.5, h * 0.92);
     ctx.rotate(starTilt);
-    ctx.scale(starScale, starScale);
+    ctx.scale(this.starScale, this.starScale);
     ctx.fillStyle = fg;
     ctx.font = `700 ${this.isPreview ? 14 : 20}px Georgia, serif`;
     ctx.textAlign = "center";
@@ -225,20 +264,29 @@ export class VelvetEngine {
     ctx.restore();
 
     // Concentric Heart Iris Wipe (4 nested rings)
+    // In Cover/Aura/Live modes, draw luminous translucent stroke rings instead of opaque solid hearts
     if (heartWipeOn && this.wipeStartMs >= 0) {
       const elapsed = nowMs - this.wipeStartMs;
       if (elapsed <= 650) {
         const p = elapsed / 650;
-        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-        const baseScale = 0.15 + ease * (this.isPreview ? 14 : 36);
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        const baseScale = 0.2 + ease * (this.isPreview ? 14 : 38);
         for (let r = 3; r >= 0; r--) {
           const ringScale = baseScale * (1 - r * 0.18);
           if (ringScale <= 0) continue;
           ctx.save();
-          ctx.fillStyle = r % 2 === 0 ? pair.light : pair.dark;
-          ctx.globalAlpha = Math.max(0, 1 - ease * 0.85);
-          drawHeartPath(ctx, w * 0.5, h * 0.5, ringScale);
-          ctx.fill();
+          if (translucentBg) {
+            ctx.strokeStyle = r % 2 === 0 ? pair.light : "#ffffff";
+            ctx.lineWidth = Math.max(1.5, (this.isPreview ? 2 : 5) * (1 - p * 0.5));
+            ctx.globalAlpha = Math.max(0, (1 - ease * 0.88) * 0.85);
+            drawHeartPath(ctx, w * 0.5, h * 0.5, ringScale);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = r % 2 === 0 ? pair.light : pair.dark;
+            ctx.globalAlpha = Math.max(0, 1 - ease * 0.85);
+            drawHeartPath(ctx, w * 0.5, h * 0.5, ringScale);
+            ctx.fill();
+          }
           ctx.restore();
         }
       } else {
@@ -247,7 +295,7 @@ export class VelvetEngine {
     }
 
     // Select one of the 4 editorial typography scenes deterministically
-    const revWords = words.filter((wObj) => wObj.start_ms <= positionMs + 40);
+    const revCount = words.filter((wObj) => wObj.start_ms <= positionMs + 40).length;
     const sceneKind =
       words.length === 1
         ? lineIdx % 2 === 1
@@ -257,49 +305,73 @@ export class VelvetEngine {
         ? "poster"
         : "serif";
 
-    const typeSig = `${lineIdx}|${revWords.length}|${sceneKind}|${fg}|${glitchPct.toFixed(2)}`;
-    if (typeSig === this.lastTypeSig) return;
-    this.lastTypeSig = typeSig;
+    const sceneKey = `${lineIdx}|${sceneKind}|${glitchPct.toFixed(2)}`;
+    if (sceneKey !== this.lastSceneKey) {
+      this.lastSceneKey = sceneKey;
+      this.glitchEnergy = glitchPct;
 
-    const fullText = currLine.text || "";
-    if (sceneKind === "sculptural") {
-      const styled = replaceLatinDots(fullText);
-      this.typeHost.innerHTML = `
-        <div class="le-velvet-sculptural ${glitchPct > 0.05 ? "has-glitch" : ""}">
-          <span>${escapeHtml(styled)}</span>
-        </div>
-      `;
-    } else if (sceneKind === "watermark") {
-      this.typeHost.innerHTML = `
-        <div class="le-velvet-watermark-wrap">
-          <div class="le-velvet-watermark">${escapeHtml(fullText.toUpperCase())}</div>
-          <div class="le-velvet-watermark-slice"></div>
-          <div class="le-velvet-cursive">${escapeHtml(fullText)}</div>
-        </div>
-      `;
-    } else if (sceneKind === "poster") {
-      const hero = (words[words.length - 1]?.word || "LOVE").toUpperCase();
-      const tilesHtml = Array.from(hero)
-        .slice(0, 6)
-        .map((ch, idx) => {
-          const rot = ((idx % 2 === 0 ? -1 : 1) * (2 + (idx % 3))).toFixed(1);
-          return `<span class="le-velvet-tile" style="--tile-rot:${rot}deg;">${escapeHtml(ch)}</span>`;
-        })
-        .join("");
-      const wordsHtml = revWords
-        .map((wObj) => `<span class="le-velvet-word">${escapeHtml(wObj.word)}</span>`)
-        .join(" ");
-      this.typeHost.innerHTML = `
-        <div class="le-velvet-poster-wrap">
-          <div class="le-velvet-tiles">${tilesHtml}</div>
-          <div class="le-velvet-serif">${wordsHtml}</div>
-        </div>
-      `;
-    } else {
-      const wordsHtml = revWords
-        .map((wObj) => `<span class="le-velvet-word">${escapeHtml(wObj.word)}</span>`)
-        .join(" ");
-      this.typeHost.innerHTML = `<div class="le-velvet-serif">${wordsHtml}</div>`;
+      const fullText = currLine.text || "";
+      if (sceneKind === "sculptural") {
+        const styled = replaceLatinDots(fullText);
+        // 3-strip horizontal glitch-slice ripple layers
+        this.typeHost.innerHTML = `
+          <div class="le-velvet-sculptural-wrap">
+            <div class="le-velvet-sculptural slice-1">${escapeHtml(styled)}</div>
+            <div class="le-velvet-sculptural slice-2">${escapeHtml(styled)}</div>
+            <div class="le-velvet-sculptural slice-3">${escapeHtml(styled)}</div>
+          </div>
+        `;
+      } else if (sceneKind === "watermark") {
+        this.typeHost.innerHTML = `
+          <div class="le-velvet-watermark-wrap">
+            <div class="le-velvet-watermark">${escapeHtml(fullText.toUpperCase())}</div>
+            <div class="le-velvet-watermark-slice"></div>
+            <div class="le-velvet-cursive">${escapeHtml(fullText)}</div>
+          </div>
+        `;
+      } else if (sceneKind === "poster") {
+        const hero = (words[words.length - 1]?.word || "LOVE").toUpperCase();
+        const tilesHtml = Array.from(hero)
+          .slice(0, 6)
+          .map((ch, idx) => {
+            const rot = ((idx % 2 === 0 ? -1 : 1) * (2 + (idx % 3))).toFixed(1);
+            return `<span class="le-velvet-tile" style="--tile-rot:${rot}deg;">${escapeHtml(ch)}</span>`;
+          })
+          .join("");
+        const wordsHtml = words
+          .map((wObj, wi) => `<span class="le-velvet-word" data-w="${wi}">${escapeHtml(wObj.word)}</span>`)
+          .join(" ");
+        this.typeHost.innerHTML = `
+          <div class="le-velvet-poster-wrap">
+            <div class="le-velvet-tiles">${tilesHtml}</div>
+            <div class="le-velvet-serif">${wordsHtml}</div>
+          </div>
+        `;
+      } else {
+        const wordsHtml = words
+          .map((wObj, wi) => `<span class="le-velvet-word" data-w="${wi}">${escapeHtml(wObj.word)}</span>`)
+          .join(" ");
+        this.typeHost.innerHTML = `<div class="le-velvet-serif">${wordsHtml}</div>`;
+      }
     }
+
+    // Smoothly decay 3-strip horizontal glitch-slice ripple via dt
+    if (sceneKind === "sculptural") {
+      this.glitchEnergy *= Math.exp(-9 * dt);
+      const maxShift = this.glitchEnergy * (this.isPreview ? 5 : 14);
+      const s1 = this.typeHost.querySelector(".slice-1");
+      const s2 = this.typeHost.querySelector(".slice-2");
+      const s3 = this.typeHost.querySelector(".slice-3");
+      const osc = Math.sin(nowMs * 0.055);
+      if (s1) s1.style.transform = `translate3d(${(maxShift * osc).toFixed(2)}px, 0, 0) scaleY(1.65)`;
+      if (s2) s2.style.transform = `translate3d(${(-maxShift * 0.85 * osc).toFixed(2)}px, 0, 0) scaleY(1.65)`;
+      if (s3) s3.style.transform = `translate3d(${(maxShift * 0.55 * osc).toFixed(2)}px, 0, 0) scaleY(1.65)`;
+    }
+
+    // Reveal word spans cleanly without DOM rebuild
+    const wordEls = this.typeHost.querySelectorAll(".le-velvet-word");
+    wordEls.forEach((el, idx) => {
+      el.classList.toggle("is-revealed", idx < revCount);
+    });
   }
 }

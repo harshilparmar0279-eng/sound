@@ -57,7 +57,12 @@ export class PillarEngine {
   constructor(contentEl, isPreview = false) {
     this.contentEl = contentEl;
     this.isPreview = isPreview;
-    this.lastSig = "";
+    this.stageEl = null;
+    this.rigEl = null;
+    this.leftFaceEl = null;
+    this.rightFaceEl = null;
+    this.renderedMode = "";
+    this.renderedKey = "";
     this.camYaw = 0;
     this.camPitch = 0;
     this.camZ = 0;
@@ -66,21 +71,45 @@ export class PillarEngine {
   }
 
   reset() {
-    this.lastSig = "";
+    this.stageEl = null;
+    this.rigEl = null;
+    this.leftFaceEl = null;
+    this.rightFaceEl = null;
+    this.renderedMode = "";
+    this.renderedKey = "";
     this.camYaw = 0;
     this.camPitch = 0;
     this.camZ = 0;
     this.camY = 0;
+    this.lastFrameMs = 0;
   }
 
-  render({ activeLines, positionMs, nowMs, config, textColor, albumRgb, bg, isLightBg, hasArtwork, fft }) {
+  ensureStage() {
+    if (!this.stageEl || !this.contentEl.contains(this.stageEl)) {
+      this.contentEl.innerHTML = `<div class="le-pillar-stage ${this.isPreview ? "is-preview" : ""}"></div>`;
+      this.stageEl = this.contentEl.querySelector(".le-pillar-stage");
+      this.renderedMode = "";
+      this.renderedKey = "";
+    }
+    return this.stageEl;
+  }
+
+  render({ activeLines, positionMs, nowMs = performance.now(), config, textColor, albumRgb, bg, isLightBg, hasArtwork, fft }) {
     if (!activeLines || activeLines.length === 0) return;
+    const stage = this.ensureStage();
+    if (!stage) return;
 
     const perfMode = config.performance_mode || "best";
+    if (perfMode === "light" && this.lastFrameMs && nowMs - this.lastFrameMs < 32) {
+      return;
+    }
+    const dt = this.lastFrameMs ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000)) : 0.016;
+    this.lastFrameMs = nowMs;
+
     const orbitPct = Math.max(0, Math.min(100, Number(config.lyrics_orbit ?? 70))) / 100;
     const bass = Number(fft?.bass || 0);
+    const isTranslucentBg = bg === "cover" || bg === "aura" || bg === "live";
 
-    // Resolve accent color
     let accentColor = "#dc2626";
     if (config.lyrics_color && config.lyrics_color !== "album") {
       accentColor = textColor;
@@ -91,6 +120,11 @@ export class PillarEngine {
 
     const stdColor = isLightBg ? "#111113" : "#f4f4f5";
     const showCornerGlow = bg === "black";
+
+    stage.style.setProperty("--pillar-accent", accentColor);
+    stage.style.setProperty("--pillar-std", stdColor);
+    stage.classList.toggle("has-glow", showCornerGlow);
+    stage.classList.toggle("is-translucent-bg", isTranslucentBg);
 
     // Locate active line
     let lineIdx = 0;
@@ -105,17 +139,18 @@ export class PillarEngine {
     const currLine = activeLines[lineIdx] || activeLines[0];
     const currWords = buildWordsForLine(currLine);
 
-    // Check Full-Screen Skewed Drop-Word Slam
+    // Full-Screen Skewed Drop-Word Slam
     if (isSlamDropLine(currLine, currWords)) {
       const word = (currWords[0]?.word || currLine.text || "").toUpperCase();
-      const sig = `slam|${lineIdx}|${word}|${accentColor}|${stdColor}|${showCornerGlow ? 1 : 0}`;
-      if (sig === this.lastSig) return;
-      this.lastSig = sig;
-      this.contentEl.innerHTML = `
-        <div class="le-pillar-stage ${this.isPreview ? "is-preview" : ""} ${showCornerGlow ? "has-glow" : ""}" style="--pillar-accent:${accentColor};--pillar-std:${stdColor};">
-          <div class="le-pillar-slam">${escapeHtml(word)}</div>
-        </div>
-      `;
+      const slamKey = `slam|${lineIdx}|${word}`;
+      if (this.renderedMode !== "slam" || this.renderedKey !== slamKey) {
+        this.renderedMode = "slam";
+        this.renderedKey = slamKey;
+        this.rigEl = null;
+        this.leftFaceEl = null;
+        this.rightFaceEl = null;
+        stage.innerHTML = `<div class="le-pillar-slam">${escapeHtml(word)}</div>`;
+      }
       return;
     }
 
@@ -128,51 +163,39 @@ export class PillarEngine {
         break;
       }
     }
-    const towerLines = activeLines.slice(Math.max(towerStart, lineIdx - 7), lineIdx + 1);
+    const winStart = Math.max(towerStart, lineIdx - 7);
+    const towerLines = activeLines.slice(winStart, lineIdx + 1);
     const activeInTower = towerLines.length - 1;
     const activeSide = activeInTower % 2 === 0 ? "left" : "right";
 
-    // Smooth camera spring lerp
-    const dt = this.lastFrameMs ? Math.min(0.05, (nowMs - this.lastFrameMs) * 0.001) : 0.016;
-    this.lastFrameMs = nowMs;
-    const lerpRate = perfMode === "light" ? 0.28 : Math.min(1, dt * 8.5);
-
+    // Frame-rate independent exponential spring camera orbit
+    const k = 1 - Math.exp(-(perfMode === "light" ? 6.5 : 8.5) * dt);
     const targetYaw = (activeSide === "left" ? 28 : -28) * orbitPct;
     const targetPitch = (activeInTower % 3 === 2 ? -7 : 5) * orbitPct;
-    const targetZ = (activeInTower >= 4 ? -95 : 20 + bass * 24) * orbitPct;
+    const targetZ = (activeInTower >= 4 ? -95 : 20 + bass * 26) * orbitPct;
     const targetY = -Math.max(0, activeInTower - 2) * (this.isPreview ? 9 : 22);
 
-    this.camYaw += (targetYaw - this.camYaw) * lerpRate;
-    this.camPitch += (targetPitch - this.camPitch) * lerpRate;
-    this.camZ += (targetZ - this.camZ) * lerpRate;
-    this.camY += (targetY - this.camY) * lerpRate;
+    this.camYaw += (targetYaw - this.camYaw) * k;
+    this.camPitch += (targetPitch - this.camPitch) * k;
+    this.camZ += (targetZ - this.camZ) * k;
+    this.camY += (targetY - this.camY) * k;
 
-    const revCounts = towerLines.map((ln, idx) => {
-      const ws = buildWordsForLine(ln);
-      if (idx < activeInTower) return ws.length;
-      return ws.filter((w) => w.start_ms <= positionMs + 40).length;
-    });
+    const towerKey = `tower|${winStart}|${towerLines.length}`;
+    if (this.renderedMode !== "tower" || this.renderedKey !== towerKey || !this.rigEl) {
+      this.renderedMode = "tower";
+      this.renderedKey = towerKey;
 
-    const sig = `tower|${towerStart}|${activeInTower}|${revCounts.join(",")}|${accentColor}|${stdColor}|${showCornerGlow ? 1 : 0}`;
-    if (sig !== this.lastSig || !this.contentEl.querySelector(".le-pillar-rig")) {
-      this.lastSig = sig;
       const leftRows = [];
       const rightRows = [];
-
       towerLines.forEach((ln, idx) => {
         const ws = buildWordsForLine(ln);
-        const rev = revCounts[idx];
         const side = idx % 2 === 0 ? "left" : "right";
-        const visible = ws.slice(0, rev);
-        const rowHtml = visible.length
-          ? `<div class="le-pillar-row">${visible
-              .map((wObj, wi) => {
-                const role = classifyWordRole(wObj.word, wi, idx);
-                return `<span class="le-pillar-word role-${role}">${escapeHtml(wObj.word)}</span>`;
-              })
-              .join(" ")}</div>`
-          : `<div class="le-pillar-row is-empty">&nbsp;</div>`;
-
+        const rowHtml = `<div class="le-pillar-row" data-r="${idx}">${ws
+          .map((wObj, wi) => {
+            const role = classifyWordRole(wObj.word, wi, idx);
+            return `<span class="le-pillar-word role-${role}" data-w="${wi}">${escapeHtml(wObj.word)}</span>`;
+          })
+          .join(" ")}</div>`;
         if (side === "left") {
           leftRows.push(rowHtml);
           rightRows.push(`<div class="le-pillar-row is-spacer">&nbsp;</div>`);
@@ -182,22 +205,33 @@ export class PillarEngine {
         }
       });
 
-      const leftShade = activeSide === "left" ? 1.0 : 0.76;
-      const rightShade = activeSide === "right" ? 1.0 : 0.76;
-
-      this.contentEl.innerHTML = `
-        <div class="le-pillar-stage ${this.isPreview ? "is-preview" : ""} ${showCornerGlow ? "has-glow" : ""}" style="--pillar-accent:${accentColor};--pillar-std:${stdColor};">
-          <div class="le-pillar-rig" style="transform: translate3d(0, ${this.camY.toFixed(1)}px, ${this.camZ.toFixed(1)}px) rotateX(${this.camPitch.toFixed(2)}deg) rotateY(${this.camYaw.toFixed(2)}deg);">
-            <div class="le-pillar-face face-left" style="filter:brightness(${leftShade});">${leftRows.join("")}</div>
-            <div class="le-pillar-face face-right" style="filter:brightness(${rightShade});">${rightRows.join("")}</div>
-          </div>
+      stage.innerHTML = `
+        <div class="le-pillar-rig">
+          <div class="le-pillar-face face-left">${leftRows.join("")}</div>
+          <div class="le-pillar-face face-right">${rightRows.join("")}</div>
         </div>
       `;
-    } else {
-      const rig = this.contentEl.querySelector(".le-pillar-rig");
-      if (rig) {
-        rig.style.transform = `translate3d(0, ${this.camY.toFixed(1)}px, ${this.camZ.toFixed(1)}px) rotateX(${this.camPitch.toFixed(2)}deg) rotateY(${this.camYaw.toFixed(2)}deg)`;
-      }
+      this.rigEl = stage.querySelector(".le-pillar-rig");
+      this.leftFaceEl = stage.querySelector(".face-left");
+      this.rightFaceEl = stage.querySelector(".face-right");
+    }
+
+    // Toggle word visibility cleanly without rebuilding DOM
+    towerLines.forEach((ln, idx) => {
+      const ws = buildWordsForLine(ln);
+      const rev = idx < activeInTower ? ws.length : ws.filter((w) => w.start_ms <= positionMs + 40).length;
+      const side = idx % 2 === 0 ? this.leftFaceEl : this.rightFaceEl;
+      const rowEl = side?.querySelector(`.le-pillar-row[data-r="${idx}"]`);
+      if (!rowEl) return;
+      rowEl.querySelectorAll(".le-pillar-word").forEach((wEl, wi) => {
+        wEl.classList.toggle("is-revealed", wi < rev);
+      });
+    });
+
+    if (this.leftFaceEl) this.leftFaceEl.style.filter = `brightness(${activeSide === "left" ? 1 : 0.76})`;
+    if (this.rightFaceEl) this.rightFaceEl.style.filter = `brightness(${activeSide === "right" ? 1 : 0.76})`;
+    if (this.rigEl) {
+      this.rigEl.style.transform = `translate3d(0, ${this.camY.toFixed(2)}px, ${this.camZ.toFixed(2)}px) rotateX(${this.camPitch.toFixed(2)}deg) rotateY(${this.camYaw.toFixed(2)}deg)`;
     }
   }
 }

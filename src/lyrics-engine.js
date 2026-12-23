@@ -287,7 +287,15 @@ export class LyricsRenderer {
     }
 
     const isLightBg = bg === "white";
-    this.stageEl.className = `le-stage ${this.isPreview ? "is-preview" : ""} bg-${bg}`;
+    const isFullbleed =
+      style === "bloom" ||
+      style === "flash" ||
+      style === "velvet" ||
+      style === "pillar" ||
+      style === "ember" ||
+      style === "echo" ||
+      style === "kinetic";
+    this.stageEl.className = `le-stage ${this.isPreview ? "is-preview" : ""} ${isFullbleed ? "is-fullbleed" : ""} bg-${bg}`;
 
     // Resolve text color with auto-readability on white background
     let textColor = config.lyrics_color || "#ffffff";
@@ -704,11 +712,14 @@ export class LyricsRenderer {
       this.flashEngine.reset();
       this.lastSignature = "";
       this.bloomEngine.render({
+        stageRect: this.stageEl.getBoundingClientRect(),
         activeLines,
         positionMs,
+        nowMs: performance.now(),
         config,
         textColor,
         albumRgb: { r: this.albumRgb[0], g: this.albumRgb[1], b: this.albumRgb[2] },
+        bg,
         isLightBg,
         hasArtwork: Boolean(thumbnailUrl),
       });
@@ -738,6 +749,7 @@ export class LyricsRenderer {
         config,
         textColor,
         albumRgb: this.albumRgb,
+        bg,
         isLightBg,
         hasArtwork: Boolean(thumbnailUrl),
         fft,
@@ -868,10 +880,12 @@ export class LyricsRenderer {
       this.echoEngine.render({
         activeLines,
         positionMs,
+        nowMs: performance.now(),
         timeSec,
         config,
         textColor,
         albumRgb: this.albumRgb,
+        bg,
         isLightBg,
         hasArtwork: Boolean(thumbnailUrl),
         fft,
@@ -902,9 +916,11 @@ export class LyricsRenderer {
       this.kineticEngine.render({
         activeLines,
         positionMs,
+        nowMs: performance.now(),
         config,
         textColor,
         albumRgb: this.albumRgb,
+        bg,
         isLightBg,
         hasArtwork: Boolean(thumbnailUrl),
         fft,

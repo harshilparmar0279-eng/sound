@@ -53,19 +53,48 @@ export class KineticEngine {
   constructor(contentEl, isPreview = false) {
     this.contentEl = contentEl;
     this.isPreview = isPreview;
-    this.lastSig = "";
+    this.stageEl = null;
+    this.lastSceneKey = "";
+    this.lastWordIdx = -1;
+    this.lastFrameMs = 0;
+    this.marqueePhase = 0;
+    this.heroPunch = 1;
+    this.diagBgScale = 1;
   }
 
   reset() {
-    this.lastSig = "";
+    this.stageEl = null;
+    this.lastSceneKey = "";
+    this.lastWordIdx = -1;
+    this.lastFrameMs = 0;
+    this.marqueePhase = 0;
+    this.heroPunch = 1;
+    this.diagBgScale = 1;
   }
 
-  render({ activeLines, positionMs, config, textColor, albumRgb, isLightBg, hasArtwork, fft }) {
+  fitDiagBackdrop() {
+    if (!this.stageEl) return;
+    const bgEl = this.stageEl.querySelector(".le-k2-diag-bg");
+    if (!bgEl) return;
+    const sw = this.stageEl.clientWidth || window.innerWidth || 1920;
+    const bw = bgEl.scrollWidth || bgEl.offsetWidth || 0;
+    this.diagBgScale = bw > 0 ? Math.min(1.0, (sw * 0.84) / bw) : 1.0;
+    bgEl.style.transform = `translate3d(0, 0, 0) rotateZ(18deg) scale(${this.diagBgScale.toFixed(3)})`;
+  }
+
+  render({ activeLines, positionMs, nowMs = performance.now(), config, textColor, albumRgb, bg = "black", isLightBg, hasArtwork, fft }) {
     if (!activeLines || activeLines.length === 0) return;
 
     const perfMode = config.performance_mode || "best";
+    if (perfMode === "light" && this.lastFrameMs && nowMs - this.lastFrameMs < 32) {
+      return;
+    }
+    const dt = this.lastFrameMs ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000)) : 0.016;
+    this.lastFrameMs = nowMs;
+
     const energy = Math.max(0, Math.min(100, Number(config.lyrics_energy ?? 75))) / 100;
     const lightFlashes = config.lyrics_light_flashes !== false;
+    const isTranslucentBg = bg === "cover" || bg === "aura" || bg === "live";
     const bass = Number(fft?.bass || 0);
     const colors = deriveKineticColors(config, textColor, albumRgb, hasArtwork);
 
@@ -101,80 +130,131 @@ export class KineticEngine {
         ? 4 // Stacked Mixed-Layer Hero Title
         : 0; // Hollow-Outline Stack with Solid Accent Fill-In
 
-    const sig = `${lineIdx}|${wordIdx}|${sceneIdx}|${lightFlashes ? 1 : 0}|${isLightBg ? 1 : 0}|${colors.primary}|${energy.toFixed(2)}`;
-    if (sig === this.lastSig) return;
-    this.lastSig = sig;
-
     const tiltDeg = ((lineIdx % 2 === 0 ? -1 : 1) * (1.8 + energy * 2.4 + bass * 1.5)).toFixed(2);
-    const whipBlur = perfMode === "light" ? "0px" : `${(energy * 6).toFixed(1)}px`;
+
+    // NEVER paint opaque #efefef / #c8c8cc boxes when Cover / Aura / Live background is active
+    const flashClass =
+      isTranslucentBg
+        ? "is-translucent-bg"
+        : sceneIdx === 2
+        ? "is-flash-light"
+        : sceneIdx === 3
+        ? "is-flash-silver"
+        : sceneIdx === 4 && lightFlashes
+        ? "is-flash-light"
+        : "";
+
+    const sceneKey = `${lineIdx}|${sceneIdx}|${isTranslucentBg ? 1 : 0}|${lightFlashes ? 1 : 0}|${isLightBg ? 1 : 0}`;
+    if (sceneKey !== this.lastSceneKey || !this.stageEl || !this.contentEl.contains(this.stageEl)) {
+      this.lastSceneKey = sceneKey;
+      this.lastWordIdx = -1;
+      this.heroPunch = 1 + energy * 0.18;
+
+      if (sceneIdx === 0) {
+        const rowsHtml = words
+          .map((wObj, idx) => `<div class="le-k2-outline-row" data-w="${idx}">${escapeHtml(wObj.word)}</div>`)
+          .join("");
+        this.contentEl.innerHTML = `
+          <div class="le-k2-stage ${this.isPreview ? "is-preview" : ""} ${isLightBg ? "is-light" : ""} ${flashClass}">
+            <div class="le-k2-outline-stack">${rowsHtml}</div>
+          </div>
+        `;
+      } else if (sceneIdx === 1) {
+        const sideWords = words.slice(0, 2);
+        const mainWords = words.slice(2);
+        const sideHtml = sideWords
+          .map((w, i) => `<span class="le-k2-side-word ${i === 1 ? "is-sec" : ""}">${escapeHtml(w.word)}</span>`)
+          .join(" ");
+        const mainHtml = (mainWords.length ? mainWords : [words[2] || words[0]])
+          .map((w, i) => `<div class="le-k2-main-row" data-w="${i + 2}">${escapeHtml(w.word)}</div>`)
+          .join("");
+        this.contentEl.innerHTML = `
+          <div class="le-k2-stage ${this.isPreview ? "is-preview" : ""} ${isLightBg ? "is-light" : ""} ${flashClass}">
+            <div class="le-k2-puzzle">
+              <div class="le-k2-side-col">${sideHtml}</div>
+              <div class="le-k2-main-col">${mainHtml}</div>
+            </div>
+          </div>
+        `;
+      } else if (sceneIdx === 2) {
+        const bgWord = (words[0]?.word || "FREEZING").toUpperCase();
+        const heroWord = (words[words.length - 1]?.word || "DEATH").toUpperCase();
+        const rowText = `${bgWord}   ${bgWord}   ${bgWord}`;
+        const rows = Array.from({ length: 5 }, (_, i) => `<div class="le-k2-mq-row ${i % 2 === 0 ? "dir-l" : "dir-r"}">${escapeHtml(rowText)}</div>`).join("");
+        this.contentEl.innerHTML = `
+          <div class="le-k2-stage ${flashClass} ${this.isPreview ? "is-preview" : ""} ${isLightBg ? "is-light" : ""}">
+            <div class="le-k2-marquee-wall">${rows}</div>
+            <div class="le-k2-marquee-hero">${escapeHtml(heroWord)}</div>
+          </div>
+        `;
+      } else if (sceneIdx === 3) {
+        const keyWord = (words[words.length - 1]?.word || "SNOW").toUpperCase();
+        const fgWordsHtml = words
+          .map((w, wi) => `<span class="le-k2-diag-word" data-w="${wi}">${escapeHtml(w.word)}</span>`)
+          .join(" ");
+        this.contentEl.innerHTML = `
+          <div class="le-k2-stage ${flashClass} ${this.isPreview ? "is-preview" : ""} ${isLightBg ? "is-light" : ""}">
+            <div class="le-k2-diag-bg">${escapeHtml(keyWord)}</div>
+            <div class="le-k2-diag-fg">${fgWordsHtml}</div>
+          </div>
+        `;
+      } else {
+        const topPhrase = words.slice(0, Math.max(1, words.length - 1)).map((w) => w.word).join(" ");
+        const hero = words[words.length - 1]?.word || "FOREVER";
+        this.contentEl.innerHTML = `
+          <div class="le-k2-stage ${flashClass} ${this.isPreview ? "is-preview" : ""} ${isLightBg ? "is-light" : ""}">
+            <div class="le-k2-mixed">
+              <div class="le-k2-mx-row solid">${escapeHtml(topPhrase)}</div>
+              <div class="le-k2-mx-row accent">${escapeHtml(topPhrase)}</div>
+              <div class="le-k2-mx-row outline">${escapeHtml(topPhrase)}</div>
+              <div class="le-k2-mx-cursive">${escapeHtml(hero)}</div>
+            </div>
+          </div>
+        `;
+      }
+      this.stageEl = this.contentEl.querySelector(".le-k2-stage");
+      if (sceneIdx === 3) this.fitDiagBackdrop();
+    }
+
+    if (!this.stageEl) return;
+
+    this.stageEl.style.setProperty("--k2-p", colors.primary);
+    this.stageEl.style.setProperty("--k2-b", colors.blush);
+    this.stageEl.style.setProperty("--k2-s", colors.secondary);
+    this.stageEl.style.setProperty("--k2-tilt", `${tiltDeg}deg`);
+
+    if (wordIdx !== this.lastWordIdx) {
+      this.lastWordIdx = wordIdx;
+      this.heroPunch = 1 + energy * 0.14;
+    }
+    this.heroPunch += (1 - this.heroPunch) * (1 - Math.exp(-16 * dt));
 
     if (sceneIdx === 0) {
-      // 1. Hollow-Outline Stack with Solid Accent Fill-In
-      const rowsHtml = words
-        .map((wObj, idx) => {
-          const isLit = idx === wordIdx;
-          return `<div class="le-k2-outline-row ${isLit ? "is-solid" : ""}">${escapeHtml(wObj.word)}</div>`;
-        })
-        .join("");
-      this.contentEl.innerHTML = `
-        <div class="le-k2-stage ${this.isPreview ? "is-preview" : ""} ${isLightBg ? "is-light" : ""}" style="--k2-p:${colors.primary};--k2-s:${colors.secondary};--k2-tilt:${tiltDeg}deg;--k2-blur:${whipBlur};">
-          <div class="le-k2-outline-stack">${rowsHtml}</div>
-        </div>
-      `;
+      this.stageEl.querySelectorAll(".le-k2-outline-row").forEach((el, idx) => {
+        el.classList.toggle("is-solid", idx === wordIdx);
+      });
     } else if (sceneIdx === 1) {
-      // 2. 90° Interlocking Puzzle Block
-      const sideWords = words.slice(0, 2);
-      const mainWords = words.slice(2, wordIdx + 1);
-      const sideHtml = sideWords
-        .map((w, i) => `<span class="le-k2-side-word ${i === 1 ? "is-sec" : ""}">${escapeHtml(w.word)}</span>`)
-        .join(" ");
-      const mainHtml = (mainWords.length ? mainWords : [words[2] || words[0]])
-        .map((w, i, arr) => `<div class="le-k2-main-row ${i === arr.length - 1 ? "is-accent" : ""}">${escapeHtml(w.word)}</div>`)
-        .join("");
-      this.contentEl.innerHTML = `
-        <div class="le-k2-stage ${this.isPreview ? "is-preview" : ""} ${isLightBg ? "is-light" : ""}" style="--k2-p:${colors.primary};--k2-s:${colors.secondary};--k2-tilt:${tiltDeg}deg;--k2-blur:${whipBlur};">
-          <div class="le-k2-puzzle">
-            <div class="le-k2-side-col">${sideHtml}</div>
-            <div class="le-k2-main-col">${mainHtml}</div>
-          </div>
-        </div>
-      `;
+      const mainRows = this.stageEl.querySelectorAll(".le-k2-main-row");
+      mainRows.forEach((el) => {
+        const w = Number(el.dataset.w || 0);
+        const shown = w <= wordIdx || (wordIdx < 2 && w === 2);
+        const isLastLit = w === Math.max(2, wordIdx);
+        el.classList.toggle("is-revealed", shown);
+        el.classList.toggle("is-accent", isLastLit);
+      });
     } else if (sceneIdx === 2) {
-      // 3. Repeating Brick-Marquee Wall
-      const bgWord = (words[0]?.word || "FREEZING").toUpperCase();
-      const heroWord = (words[words.length - 1]?.word || "DEATH").toUpperCase();
-      const rowText = `${bgWord}   ${bgWord}   ${bgWord}   ${bgWord}`;
-      const rows = Array.from({ length: 6 }, (_, i) => `<div class="le-k2-mq-row ${i % 2 === 0 ? "dir-l" : "dir-r"}">${escapeHtml(rowText)}</div>`).join("");
-      this.contentEl.innerHTML = `
-        <div class="le-k2-stage is-flash-light ${this.isPreview ? "is-preview" : ""}" style="--k2-p:${colors.primary};--k2-s:${colors.secondary};">
-          <div class="le-k2-marquee-wall">${rows}</div>
-          <div class="le-k2-marquee-hero">${escapeHtml(heroWord)}</div>
-        </div>
-      `;
+      // Constant-velocity opposing marquee rows via dt (zero hitching)
+      this.marqueePhase = (this.marqueePhase + dt * (2.6 + energy * 2.0)) % 14;
+      this.stageEl.querySelectorAll(".le-k2-mq-row").forEach((el, idx) => {
+        const dir = idx % 2 === 0 ? -this.marqueePhase : -14 + this.marqueePhase;
+        el.style.transform = `translate3d(${dir.toFixed(3)}%, 0, 0)`;
+      });
+      const heroEl = this.stageEl.querySelector(".le-k2-marquee-hero");
+      if (heroEl) heroEl.style.transform = `translate3d(0, 0, 0) scale(${this.heroPunch.toFixed(4)})`;
     } else if (sceneIdx === 3) {
-      // 4. Diagonal Giant Backdrop Cut
-      const keyWord = (words[words.length - 1]?.word || "SNOW").toUpperCase();
-      const fgPhrase = words.slice(0, wordIdx + 1).map((w) => w.word).join(" ");
-      this.contentEl.innerHTML = `
-        <div class="le-k2-stage is-flash-silver ${this.isPreview ? "is-preview" : ""}" style="--k2-p:${colors.primary};--k2-b:${colors.blush};">
-          <div class="le-k2-diag-bg">${escapeHtml(keyWord)}</div>
-          <div class="le-k2-diag-fg">${escapeHtml(fgPhrase)}</div>
-        </div>
-      `;
-    } else {
-      // 5. Stacked Mixed-Layer Hero Title
-      const topPhrase = words.slice(0, Math.max(1, words.length - 1)).map((w) => w.word).join(" ");
-      const hero = words[words.length - 1]?.word || "FOREVER";
-      this.contentEl.innerHTML = `
-        <div class="le-k2-stage ${lightFlashes ? "is-flash-light" : ""} ${this.isPreview ? "is-preview" : ""}" style="--k2-p:${colors.primary};--k2-s:${colors.secondary};--k2-blur:${whipBlur};">
-          <div class="le-k2-mixed">
-            <div class="le-k2-mx-row solid">${escapeHtml(topPhrase)}</div>
-            <div class="le-k2-mx-row accent">${escapeHtml(topPhrase)}</div>
-            <div class="le-k2-mx-row outline">${escapeHtml(topPhrase)}</div>
-            <div class="le-k2-mx-cursive">${escapeHtml(hero)}</div>
-          </div>
-        </div>
-      `;
+      this.stageEl.querySelectorAll(".le-k2-diag-word").forEach((el, idx) => {
+        el.classList.toggle("is-revealed", idx <= wordIdx);
+      });
     }
   }
 }
