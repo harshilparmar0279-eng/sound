@@ -41,6 +41,34 @@ import {
   SAMPLE_CODE_DURATION_MS,
   SAMPLE_CODE_RAW,
 } from "./code_lyrics.js";
+import {
+  SAMPLE_BLOOM_DURATION_MS,
+  SAMPLE_BLOOM_RAW,
+} from "./bloom_lyrics.js";
+import {
+  SAMPLE_FLASH_DURATION_MS,
+  SAMPLE_FLASH_RAW,
+} from "./flash_lyrics.js";
+import {
+  SAMPLE_VELVET_DURATION_MS,
+  SAMPLE_VELVET_RAW,
+} from "./velvet_lyrics.js";
+import {
+  SAMPLE_PILLAR_DURATION_MS,
+  SAMPLE_PILLAR_RAW,
+} from "./pillar_lyrics.js";
+import {
+  SAMPLE_EMBER_DURATION_MS,
+  SAMPLE_EMBER_RAW,
+} from "./ember_lyrics.js";
+import {
+  SAMPLE_ECHO_DURATION_MS,
+  SAMPLE_ECHO_RAW,
+} from "./echo_lyrics.js";
+import {
+  SAMPLE_KINETIC_DURATION_MS,
+  SAMPLE_KINETIC_RAW,
+} from "./kinetic_lyrics.js";
 
 const SAMPLE_MESSAGES_LYRICS = SAMPLE_MESSAGES_RAW.map((l) =>
   buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
@@ -67,6 +95,27 @@ const SAMPLE_FLYTHROUGH_LYRICS = SAMPLE_FLYTHROUGH_RAW.map((l) =>
   buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
 );
 const SAMPLE_CODE_LYRICS = SAMPLE_CODE_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_BLOOM_LYRICS = SAMPLE_BLOOM_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_FLASH_LYRICS = SAMPLE_FLASH_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_VELVET_LYRICS = SAMPLE_VELVET_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_PILLAR_LYRICS = SAMPLE_PILLAR_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_EMBER_LYRICS = SAMPLE_EMBER_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_ECHO_LYRICS = SAMPLE_ECHO_RAW.map((l) =>
+  buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
+);
+const SAMPLE_KINETIC_LYRICS = SAMPLE_KINETIC_RAW.map((l) =>
   buildInterpolatedLine(l.time_ms, l.end_ms, l.text)
 );
 
@@ -153,7 +202,7 @@ export function renderLyricsSettings(config) {
   movementGroup?.classList.toggle("is-hidden", hideMovement);
 
   const scatterRow = document.getElementById("lyricsScatterRow");
-  scatterRow?.classList.toggle("is-hidden", hideMovement || style === "collage" || style === "code");
+  scatterRow?.classList.toggle("is-hidden", hideMovement || style === "collage" || style === "code" || style === "bloom" || style === "flash" || style === "velvet" || style === "pillar" || style === "ember" || style === "echo" || style === "kinetic");
   const scatterTitle = scatterRow?.querySelector(".settings-title");
   const scatterHint = scatterRow?.querySelector(".slider-hint-text");
   if (scatterTitle) {
@@ -200,6 +249,18 @@ export function renderLyricsSettings(config) {
         : "How much they lean";
   }
   document.getElementById("lyricsGlassRow")?.classList.toggle("is-hidden", style !== "lens");
+  document.getElementById("lyricsBloomGlowRow")?.classList.toggle("is-hidden", style !== "bloom");
+  document.getElementById("lyricsFlashIntensityRow")?.classList.toggle("is-hidden", style !== "flash");
+  document.getElementById("lyricsFlashBeatInvertRow")?.classList.toggle("is-hidden", style !== "flash");
+  document.getElementById("lyricsVelvetGlitchRow")?.classList.toggle("is-hidden", style !== "velvet");
+  document.getElementById("lyricsVelvetHeartWipeRow")?.classList.toggle("is-hidden", style !== "velvet");
+  document.getElementById("lyricsPillarOrbitRow")?.classList.toggle("is-hidden", style !== "pillar");
+  document.getElementById("lyricsEmberGrainRow")?.classList.toggle("is-hidden", style !== "ember");
+  document.getElementById("lyricsEmberColorFlashRow")?.classList.toggle("is-hidden", style !== "ember");
+  document.getElementById("lyricsEchoSheenRow")?.classList.toggle("is-hidden", style !== "echo");
+  document.getElementById("lyricsEchoLightLeaksRow")?.classList.toggle("is-hidden", style !== "echo");
+  document.getElementById("lyricsKineticEnergyRow")?.classList.toggle("is-hidden", style !== "kinetic");
+  document.getElementById("lyricsKineticLightFlashesRow")?.classList.toggle("is-hidden", style !== "kinetic");
   document.getElementById("lyricsPicturesRow")?.classList.toggle(
     "is-hidden",
     style !== "big-words" &&
@@ -252,6 +313,55 @@ export function renderLyricsSettings(config) {
   if (glassSlider) {
     glassSlider.value = String(glassVal);
     updateBlueSliderFill(glassSlider, 0, 100, glassVal);
+  }
+
+  const glowVal = Number(config.lyrics_glow ?? 65);
+  const glowSlider = document.getElementById("lyricsBloomGlowSlider");
+  if (glowSlider) {
+    glowSlider.value = String(glowVal);
+    updateBlueSliderFill(glowSlider, 0, 100, glowVal);
+  }
+
+  const intVal = Number(config.lyrics_intensity ?? 70);
+  const intSlider = document.getElementById("lyricsFlashIntensitySlider");
+  if (intSlider) {
+    intSlider.value = String(intVal);
+    updateBlueSliderFill(intSlider, 0, 100, intVal);
+  }
+
+  const glitchVal = Number(config.lyrics_glitch ?? 55);
+  const glitchSlider = document.getElementById("lyricsVelvetGlitchSlider");
+  if (glitchSlider) {
+    glitchSlider.value = String(glitchVal);
+    updateBlueSliderFill(glitchSlider, 0, 100, glitchVal);
+  }
+
+  const orbitVal = Number(config.lyrics_orbit ?? 70);
+  const orbitSlider = document.getElementById("lyricsPillarOrbitSlider");
+  if (orbitSlider) {
+    orbitSlider.value = String(orbitVal);
+    updateBlueSliderFill(orbitSlider, 0, 100, orbitVal);
+  }
+
+  const grainVal = Number(config.lyrics_grain ?? 65);
+  const grainSlider = document.getElementById("lyricsEmberGrainSlider");
+  if (grainSlider) {
+    grainSlider.value = String(grainVal);
+    updateBlueSliderFill(grainSlider, 0, 100, grainVal);
+  }
+
+  const sheenVal = Number(config.lyrics_sheen ?? 75);
+  const sheenSlider = document.getElementById("lyricsEchoSheenSlider");
+  if (sheenSlider) {
+    sheenSlider.value = String(sheenVal);
+    updateBlueSliderFill(sheenSlider, 0, 100, sheenVal);
+  }
+
+  const energyVal = Number(config.lyrics_energy ?? 75);
+  const energySlider = document.getElementById("lyricsKineticEnergySlider");
+  if (energySlider) {
+    energySlider.value = String(energyVal);
+    updateBlueSliderFill(energySlider, 0, 100, energyVal);
   }
 
   // Switches
@@ -339,6 +449,13 @@ function startLyricsPreviewLoop(state) {
     const isGlobePreview = !useLive && activeStyle === "globe";
     const isFlyPreview = !useLive && activeStyle === "fly-through";
     const isCodePreview = !useLive && activeStyle === "code";
+    const isBloomPreview = !useLive && activeStyle === "bloom";
+    const isFlashPreview = !useLive && activeStyle === "flash";
+    const isVelvetPreview = !useLive && activeStyle === "velvet";
+    const isPillarPreview = !useLive && activeStyle === "pillar";
+    const isEmberPreview = !useLive && activeStyle === "ember";
+    const isEchoPreview = !useLive && activeStyle === "echo";
+    const isKineticPreview = !useLive && activeStyle === "kinetic";
     let posMs;
     if (useLive) {
       posMs = m.position_ms || 0;
@@ -362,6 +479,20 @@ function startLyricsPreviewLoop(state) {
       posMs = ts % SAMPLE_FLYTHROUGH_DURATION_MS;
     } else if (isCodePreview) {
       posMs = ts % SAMPLE_CODE_DURATION_MS;
+    } else if (isBloomPreview) {
+      posMs = ts % SAMPLE_BLOOM_DURATION_MS;
+    } else if (isFlashPreview) {
+      posMs = ts % SAMPLE_FLASH_DURATION_MS;
+    } else if (isVelvetPreview) {
+      posMs = ts % SAMPLE_VELVET_DURATION_MS;
+    } else if (isPillarPreview) {
+      posMs = ts % SAMPLE_PILLAR_DURATION_MS;
+    } else if (isEmberPreview) {
+      posMs = ts % SAMPLE_EMBER_DURATION_MS;
+    } else if (isEchoPreview) {
+      posMs = ts % SAMPLE_ECHO_DURATION_MS;
+    } else if (isKineticPreview) {
+      posMs = ts % SAMPLE_KINETIC_DURATION_MS;
     } else {
       posMs = ts % SAMPLE_DURATION_MS;
     }
@@ -388,6 +519,20 @@ function startLyricsPreviewLoop(state) {
         ? SAMPLE_FLYTHROUGH_LYRICS
         : isCodePreview
         ? SAMPLE_CODE_LYRICS
+        : isBloomPreview
+        ? SAMPLE_BLOOM_LYRICS
+        : isFlashPreview
+        ? SAMPLE_FLASH_LYRICS
+        : isVelvetPreview
+        ? SAMPLE_VELVET_LYRICS
+        : isPillarPreview
+        ? SAMPLE_PILLAR_LYRICS
+        : isEmberPreview
+        ? SAMPLE_EMBER_LYRICS
+        : isEchoPreview
+        ? SAMPLE_ECHO_LYRICS
+        : isKineticPreview
+        ? SAMPLE_KINETIC_LYRICS
         : SAMPLE_SYNCED_LYRICS,
       plain: useLive ? previewLyricsData.plain : null,
       positionMs: posMs,
@@ -474,6 +619,13 @@ export function setupLyricsSettings(state, onLocalConfigUpdated) {
   bindSlider("lyricsScatterSlider", "lyrics_scatter");
   bindSlider("lyricsTiltSlider", "lyrics_tilt");
   bindSlider("lyricsGlassSlider", "lyrics_glass");
+  bindSlider("lyricsBloomGlowSlider", "lyrics_glow");
+  bindSlider("lyricsFlashIntensitySlider", "lyrics_intensity");
+  bindSlider("lyricsVelvetGlitchSlider", "lyrics_glitch");
+  bindSlider("lyricsPillarOrbitSlider", "lyrics_orbit");
+  bindSlider("lyricsEmberGrainSlider", "lyrics_grain");
+  bindSlider("lyricsEchoSheenSlider", "lyrics_sheen");
+  bindSlider("lyricsKineticEnergySlider", "lyrics_energy");
   bindSlider("lyricsStarsWidthSlider", "stars_line_width", 0.5, 3.0);
 
   // Reset to Default
@@ -482,6 +634,18 @@ export function setupLyricsSettings(state, onLocalConfigUpdated) {
       lyrics_scatter: 40,
       lyrics_tilt: 35,
       lyrics_glass: 50,
+      lyrics_glow: 65,
+      lyrics_intensity: 70,
+      lyrics_beat_invert: true,
+      lyrics_glitch: 55,
+      lyrics_heart_wipe: true,
+      lyrics_orbit: 70,
+      lyrics_grain: 65,
+      lyrics_color_flash: true,
+      lyrics_sheen: 75,
+      lyrics_light_leaks: true,
+      lyrics_energy: 75,
+      lyrics_light_flashes: true,
       lyrics_pictures: true,
       lyrics_stars_motion: "static",
       stars_line_width: 1.0,

@@ -101,6 +101,15 @@ fn default_35() -> u16 {
 fn default_50() -> u16 {
     50
 }
+fn default_55() -> u16 {
+    55
+}
+fn default_65() -> u16 {
+    65
+}
+fn default_70() -> u16 {
+    70
+}
 fn default_lyrics_font() -> String {
     "Inter".to_string()
 }
@@ -365,6 +374,30 @@ pub struct AppConfig {
     pub lyrics_tilt: u16,
     #[serde(default = "default_50")]
     pub lyrics_glass: u16,
+    #[serde(default = "default_65")]
+    pub lyrics_glow: u16,
+    #[serde(default = "default_70")]
+    pub lyrics_intensity: u16,
+    #[serde(default = "default_true")]
+    pub lyrics_beat_invert: bool,
+    #[serde(default = "default_55")]
+    pub lyrics_glitch: u16,
+    #[serde(default = "default_true")]
+    pub lyrics_heart_wipe: bool,
+    #[serde(default = "default_70")]
+    pub lyrics_orbit: u16,
+    #[serde(default = "default_65")]
+    pub lyrics_grain: u16,
+    #[serde(default = "default_true")]
+    pub lyrics_color_flash: bool,
+    #[serde(default = "default_75")]
+    pub lyrics_sheen: u16,
+    #[serde(default = "default_true")]
+    pub lyrics_light_leaks: bool,
+    #[serde(default = "default_75")]
+    pub lyrics_energy: u16,
+    #[serde(default = "default_true")]
+    pub lyrics_light_flashes: bool,
     #[serde(default = "default_stars_motion")]
     pub lyrics_stars_motion: String,
     #[serde(default = "default_stars_line_width")]
@@ -589,6 +622,18 @@ impl Default for AppConfig {
             lyrics_scatter: 40,
             lyrics_tilt: 35,
             lyrics_glass: 50,
+            lyrics_glow: 65,
+            lyrics_intensity: 70,
+            lyrics_beat_invert: true,
+            lyrics_glitch: 55,
+            lyrics_heart_wipe: true,
+            lyrics_orbit: 70,
+            lyrics_grain: 65,
+            lyrics_color_flash: true,
+            lyrics_sheen: 75,
+            lyrics_light_leaks: true,
+            lyrics_energy: 75,
+            lyrics_light_flashes: true,
             lyrics_stars_motion: default_stars_motion(),
             stars_line_width: default_stars_line_width(),
             lyrics_pictures: true,
@@ -900,7 +945,7 @@ impl AppConfig {
 
         // Phase 5 Lyrics patches
         if let Some(v) = obj.get("lyrics_style").and_then(|v| v.as_str()) {
-            if matches!(v, "lines" | "big-words" | "lens" | "stars" | "terminal" | "branch" | "messages" | "ship" | "spider" | "wall" | "collage" | "globe" | "fly-through" | "code") {
+            if matches!(v, "lines" | "big-words" | "lens" | "stars" | "terminal" | "branch" | "messages" | "ship" | "spider" | "wall" | "collage" | "globe" | "fly-through" | "code" | "bloom" | "flash" | "velvet" | "pillar" | "ember" | "echo" | "kinetic") {
                 self.lyrics_style = v.to_string();
                 if self.lyrics_style == "terminal" && !matches!(self.lyrics_bg.as_str(), "black" | "white") {
                     self.lyrics_bg = "black".to_string();
@@ -932,6 +977,42 @@ impl AppConfig {
         }
         if let Some(v) = obj.get("lyrics_glass").and_then(|v| v.as_u64()) {
             self.lyrics_glass = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_glow").and_then(|v| v.as_u64()) {
+            self.lyrics_glow = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_intensity").and_then(|v| v.as_u64()) {
+            self.lyrics_intensity = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_beat_invert").and_then(|v| v.as_bool()) {
+            self.lyrics_beat_invert = v;
+        }
+        if let Some(v) = obj.get("lyrics_glitch").and_then(|v| v.as_u64()) {
+            self.lyrics_glitch = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_heart_wipe").and_then(|v| v.as_bool()) {
+            self.lyrics_heart_wipe = v;
+        }
+        if let Some(v) = obj.get("lyrics_orbit").and_then(|v| v.as_u64()) {
+            self.lyrics_orbit = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_grain").and_then(|v| v.as_u64()) {
+            self.lyrics_grain = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_color_flash").and_then(|v| v.as_bool()) {
+            self.lyrics_color_flash = v;
+        }
+        if let Some(v) = obj.get("lyrics_sheen").and_then(|v| v.as_u64()) {
+            self.lyrics_sheen = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_light_leaks").and_then(|v| v.as_bool()) {
+            self.lyrics_light_leaks = v;
+        }
+        if let Some(v) = obj.get("lyrics_energy").and_then(|v| v.as_u64()) {
+            self.lyrics_energy = (v as u16).clamp(0, 100);
+        }
+        if let Some(v) = obj.get("lyrics_light_flashes").and_then(|v| v.as_bool()) {
+            self.lyrics_light_flashes = v;
         }
         if let Some(v) = obj.get("lyrics_stars_motion").and_then(|v| v.as_str()) {
             if matches!(v, "static" | "breathing") {
@@ -1205,7 +1286,7 @@ pub fn load_config(app: &AppHandle) -> AppConfig {
     cfg.keys_sound_enabled = keys_synced;
     if !matches!(
         cfg.lyrics_style.as_str(),
-        "lines" | "big-words" | "lens" | "stars" | "terminal" | "branch" | "messages" | "ship" | "spider" | "wall" | "collage" | "globe" | "fly-through" | "code"
+        "lines" | "big-words" | "lens" | "stars" | "terminal" | "branch" | "messages" | "ship" | "spider" | "wall" | "collage" | "globe" | "fly-through" | "code" | "bloom" | "flash" | "velvet" | "pillar" | "ember" | "echo" | "kinetic"
     ) {
         cfg.lyrics_style = "lines".to_string();
     }

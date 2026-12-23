@@ -1859,6 +1859,86 @@
                       </span>
                       <span class="lyrics-style-label">Code</span>
                     </button>
+
+                    <!-- 15. Bloom -->
+                    <button class="lyrics-style-btn" data-lyrics-style="bloom" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="4" y="4" width="16" height="16" rx="4" />
+                          <line x1="7.5" y1="9" x2="16.5" y2="9" />
+                          <line x1="7.5" y1="12.5" x2="16.5" y2="12.5" />
+                          <line x1="7.5" y1="16" x2="13.5" y2="16" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Bloom</span>
+                    </button>
+
+                    <!-- 16. Flash -->
+                    <button class="lyrics-style-btn" data-lyrics-style="flash" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Flash</span>
+                    </button>
+
+                    <!-- 17. Velvet -->
+                    <button class="lyrics-style-btn" data-lyrics-style="velvet" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.5 2.8c0 5.4-7.5 10.2-7.5 10.2Z" />
+                          <path d="M12 15.8s-3.5-2.3-3.5-4.9a2 2 0 0 1 3.5-1.3 2 2 0 0 1 3.5 1.3c0 2.6-3.5 4.9-3.5 4.9Z" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Velvet</span>
+                    </button>
+
+                    <!-- 18. Pillar -->
+                    <button class="lyrics-style-btn" data-lyrics-style="pillar" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z" />
+                          <line x1="12" y1="3" x2="12" y2="21" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Pillar</span>
+                    </button>
+
+                    <!-- 19. Ember -->
+                    <button class="lyrics-style-btn" data-lyrics-style="ember" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 2.5c1.5 3.2 4.8 5.2 4.8 9.2a4.8 4.8 0 1 1-9.6 0c0-2.1 1-3.9 2.2-5.3.2 1.4 1.1 2.1 2 2.1 0-2.1.6-4.1.6-6Z" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Ember</span>
+                    </button>
+
+                    <!-- 20. Echo -->
+                    <button class="lyrics-style-btn" data-lyrics-style="echo" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M6 17 10 6l4 11" />
+                          <path d="M7.5 13h5" />
+                          <path d="M12 17 16 6l4 11" opacity="0.55" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Echo</span>
+                    </button>
+
+                    <!-- 21. Kinetic -->
+                    <button class="lyrics-style-btn" data-lyrics-style="kinetic" type="button">
+                      <span class="lyrics-style-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M8 18 12.5 6 17 18" />
+                          <path d="M9.6 14h5.8" />
+                          <line x1="3" y1="9" x2="7" y2="9" />
+                          <line x1="2" y1="13" x2="6" y2="13" />
+                        </svg>
+                      </span>
+                      <span class="lyrics-style-label">Kinetic</span>
+                    </button>
                   </div>
                 </div>
                 <p class="settings-caption">
@@ -1992,6 +2072,175 @@
                     <div class="slider-wrap">
                       <input class="blue-range" id="lyricsGlassSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Lens glass" />
                     </div>
+                  </div>
+
+                  <!-- Slider 3b: Glow (Bloom only) -->
+                  <div class="settings-row col" id="lyricsBloomGlowRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Glow</span>
+                      <span class="slider-hint-text">How softly the light blooms around the words</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsBloomGlowSlider" type="range" min="0" max="100" step="1" value="65" aria-label="Bloom glow" />
+                    </div>
+                  </div>
+
+                  <!-- Slider 3c: Intensity (Flash only) -->
+                  <div class="settings-row col" id="lyricsFlashIntensityRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Intensity</span>
+                      <span class="slider-hint-text">How hard the camera punches and echoes on beats</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsFlashIntensitySlider" type="range" min="0" max="100" step="1" value="70" aria-label="Flash intensity" />
+                    </div>
+                  </div>
+
+                  <!-- Toggle: Beat Invert (Flash only) -->
+                  <div class="settings-row" id="lyricsFlashBeatInvertRow">
+                    <div class="settings-row-left">
+                      <div class="row-icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
+                        </svg>
+                      </div>
+                      <div class="settings-text">
+                        <span class="settings-title">Beat Invert</span>
+                        <span class="settings-subtitle">Flip black and white on heavy drops</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch is-on" data-lyrics-switch="lyrics_beat_invert" role="switch" aria-checked="true" aria-label="Beat Invert" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- Slider 3d: Glitch (Velvet only) -->
+                  <div class="settings-row col" id="lyricsVelvetGlitchRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Glitch</span>
+                      <span class="slider-hint-text">How strongly display words slice and shimmer</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsVelvetGlitchSlider" type="range" min="0" max="100" step="1" value="55" aria-label="Velvet glitch" />
+                    </div>
+                  </div>
+
+                  <!-- Slider 3e: Orbit (Pillar only) -->
+                  <div class="settings-row col" id="lyricsPillarOrbitRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Orbit</span>
+                      <span class="slider-hint-text">How dramatically the 3D camera swings around the corner</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsPillarOrbitSlider" type="range" min="0" max="100" step="1" value="70" aria-label="Pillar orbit" />
+                    </div>
+                  </div>
+
+                  <!-- Slider 3f: Grain (Ember only) -->
+                  <div class="settings-row col" id="lyricsEmberGrainRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Grain</span>
+                      <span class="slider-hint-text">How visible the 16mm film dust and scratches are</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsEmberGrainSlider" type="range" min="0" max="100" step="1" value="65" aria-label="Ember grain" />
+                    </div>
+                  </div>
+
+                  <!-- Slider 3h: Energy (Kinetic only) -->
+                  <div class="settings-row col" id="lyricsKineticEnergyRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Energy</span>
+                      <span class="slider-hint-text">How hard words slam, tilt, and blur between cuts</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsKineticEnergySlider" type="range" min="0" max="100" step="1" value="75" aria-label="Kinetic energy" />
+                    </div>
+                  </div>
+
+                  <!-- Toggle: Light Flashes (Kinetic only) -->
+                  <div class="settings-row" id="lyricsKineticLightFlashesRow">
+                    <div class="settings-row-left">
+                      <div class="row-icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2" />
+                        </svg>
+                      </div>
+                      <div class="settings-text">
+                        <span class="settings-title">Light Flashes</span>
+                        <span class="settings-subtitle">Bright silver-white flash scenes on key drops</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch is-on" data-lyrics-switch="lyrics_light_flashes" role="switch" aria-checked="true" aria-label="Light Flashes" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- Slider 3g: Sheen (Echo only) -->
+                  <div class="settings-row col" id="lyricsEchoSheenRow">
+                    <div class="settings-row-head">
+                      <span class="settings-title">Sheen</span>
+                      <span class="slider-hint-text">How brightly the light glides across the letters</span>
+                    </div>
+                    <div class="slider-wrap">
+                      <input class="blue-range" id="lyricsEchoSheenSlider" type="range" min="0" max="100" step="1" value="75" aria-label="Echo sheen" />
+                    </div>
+                  </div>
+
+                  <!-- Toggle: Light Leaks (Echo only) -->
+                  <div class="settings-row" id="lyricsEchoLightLeaksRow">
+                    <div class="settings-row-left">
+                      <div class="row-icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="4" />
+                          <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+                        </svg>
+                      </div>
+                      <div class="settings-text">
+                        <span class="settings-title">Light Leaks</span>
+                        <span class="settings-subtitle">Soft analog film glow along the edges</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch is-on" data-lyrics-switch="lyrics_light_leaks" role="switch" aria-checked="true" aria-label="Light Leaks" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- Toggle: Color Flash (Ember only) -->
+                  <div class="settings-row" id="lyricsEmberColorFlashRow">
+                    <div class="settings-row-left">
+                      <div class="row-icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" />
+                        </svg>
+                      </div>
+                      <div class="settings-text">
+                        <span class="settings-title">Color Flash</span>
+                        <span class="settings-subtitle">Deep tinted flash on stacked beats and climax words</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch is-on" data-lyrics-switch="lyrics_color_flash" role="switch" aria-checked="true" aria-label="Color Flash" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
+                  </div>
+
+                  <!-- Toggle: Heart Wipe (Velvet only) -->
+                  <div class="settings-row" id="lyricsVelvetHeartWipeRow">
+                    <div class="settings-row-left">
+                      <div class="row-icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 20.5s-7.5-4.8-7.5-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.5 2.8c0 5.4-7.5 10.2-7.5 10.2Z" />
+                        </svg>
+                      </div>
+                      <div class="settings-text">
+                        <span class="settings-title">Heart Wipe</span>
+                        <span class="settings-subtitle">Concentric heart transitions between verses</span>
+                      </div>
+                    </div>
+                    <button class="ios-switch is-on" data-lyrics-switch="lyrics_heart_wipe" role="switch" aria-checked="true" aria-label="Heart Wipe" type="button">
+                      <span class="ios-switch-thumb"></span>
+                    </button>
                   </div>
 
                   <!-- Slider 4: Width (Stars only) -->
