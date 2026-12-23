@@ -28,6 +28,7 @@ mod system_stats;
 mod tray;
 mod weather;
 mod widgets_backend;
+mod windows_customization;
 
 use audio_fft::{start_audio_fft_worker, AudioFftController};
 use audio_mixer::start_audio_mixer_worker;
@@ -330,6 +331,15 @@ fn mutate_and_broadcast(
     if let Some(w_ctrl) = app.try_state::<widgets_backend::WidgetsOverlayController>() {
         w_ctrl.sync_from_config(&updated);
     }
+    if let Some(wc_ctrl) = app.try_state::<windows_customization::WindowsCustomizationController>() {
+        wc_ctrl.sync_from_config(&updated, "#1f2937");
+    }
+    if let Some(fft_ctrl) = app.try_state::<AudioFftController>() {
+        let tt = updated.windows_customization.get("transparent_taskbar");
+        let need_beat = tt.and_then(|t| t.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false)
+            && tt.and_then(|t| t.get("look")).and_then(|s| s.as_str()) == Some("beat");
+        fft_ctrl.set_demand("windows_customization", need_beat);
+    }
     if let Some(sys_ctrl) = app.try_state::<system_stats::SystemStatsController>() {
         let sys_on = updated.widgets.get("system").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false)
             || updated.widgets.get("live_text").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false);
@@ -525,6 +535,7 @@ fn main() {
             let discord_ctrl = start_discord_rpc_worker(cfg.discord_rpc_enabled, &m_state);
             let keys_ctrl = start_keys_worker(handle.clone(), &cfg);
             let widgets_ctrl = widgets_backend::start_widgets_overlay_worker(handle.clone(), &cfg);
+            let wc_ctrl = windows_customization::WindowsCustomizationController::start(handle.clone(), &cfg);
             let sys_on_boot = cfg.widgets.get("system").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false)
                 || cfg.widgets.get("live_text").and_then(|s| s.get("enabled")).and_then(|b| b.as_bool()).unwrap_or(false);
             stats_ctrl.set_active(sys_on_boot);
@@ -576,6 +587,7 @@ fn main() {
             app.manage(discord_ctrl);
             app.manage(keys_ctrl);
             app.manage(widgets_ctrl);
+            app.manage(wc_ctrl);
             app.manage(listening_stats_ctrl);
             app.manage(lockscreen_ctrl);
             app.manage(desktop_ctrl);
@@ -649,6 +661,16 @@ fn main() {
             launcher::scan_start_menu_apps,
             launcher::pick_launcher_file,
             launcher::pick_launcher_folder,
+            windows_customization::get_windows_animations_enabled,
+            windows_customization::taskbar_battery::get_taskbar_wireless_batteries,
+            windows_customization::translucent_windows::get_running_apps,
+            windows_customization::translucent_windows::pick_exe_file,
+            windows_customization::cursors::open_mouse_pointer_settings,
+            windows_customization::cursors::import_cursor_pack,
+            windows_customization::lighting_openrgb::get_openrgb_status,
+            windows_customization::lighting_openrgb::locate_openrgb_exe,
+            windows_customization::lighting_openrgb::download_openrgb,
+            windows_customization::lighting_openrgb::open_openrgb_website,
             quit_app,
         ])
         .run(tauri::generate_context!())
@@ -702,6 +724,9 @@ fn perform_clean_shutdown(app: &AppHandle) {
         }
     }
 
+    if let Some(wc_ctrl) = app.try_state::<windows_customization::WindowsCustomizationController>() {
+        wc_ctrl.cleanup_on_exit();
+    }
     if let Some(kc) = app.try_state::<KeysController>() {
         kc.cleanup_on_exit();
     }

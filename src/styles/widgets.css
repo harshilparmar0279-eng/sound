@@ -17,16 +17,16 @@
   justify-content: space-between;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--card-bg, #151518);
-  border: 1px solid var(--card-border, #26262a);
+  background: var(--bg-card, #151518);
+  border: 1px solid var(--border-card, #26262a);
   cursor: pointer;
   text-align: left;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .widget-hub-card:hover {
-  background: rgba(255, 255, 255, 0.055);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: var(--bg-card-on, rgba(255, 255, 255, 0.055));
+  border-color: var(--border-card-on, rgba(255, 255, 255, 0.16));
 }
 
 .widget-hub-left {
@@ -40,8 +40,8 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #27272c;
-  color: #d4d4d8;
+  background: var(--bg-pill-active, #27272c);
+  color: var(--text-primary, #d4d4d8);
   display: flex;
   align-items: center;
   justify-content: center;

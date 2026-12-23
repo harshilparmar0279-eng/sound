@@ -26,6 +26,7 @@ import {
 } from "./general-settings.js";
 import { renderKeysSettings, setupKeysSettings } from "./keys-settings.js";
 import { renderWidgetsSettings, setupWidgetsSettings } from "./widgets-settings.js";
+import { renderWindowsCustomization, setupWindowsCustomization } from "./windows-customization.js";
 
 const isTauri = Boolean(window.__TAURI_INTERNALS__);
 
@@ -153,6 +154,7 @@ const state = {
     pet_best_wpm: 0,
     widgets: {},
     widgets_snap_to_grid: true,
+    windows_customization: {},
   },
   media: {
     is_active: false,
@@ -316,6 +318,7 @@ function renderAllConfigUI() {
   renderKeysSettings(state.config);
   renderLockScreenSettings(state.config, state.media);
   renderWidgetsSettings(state.config);
+  renderWindowsCustomization(state.config);
   syncAllRangeFills();
   syncMainFftDemand();
 }
@@ -337,6 +340,7 @@ function setupSidebarNavigation() {
   const keysPage = document.getElementById("page-keys");
   const lockScreenPage = document.getElementById("page-lock-screen");
   const widgetsPage = document.getElementById("page-widgets");
+  const wcPage = document.getElementById("page-windows-customization");
   const placeholderPage = document.getElementById("page-placeholder");
   const headerTitle = document.getElementById("headerTitle");
   const headerIcon = document.getElementById("headerIcon");
@@ -354,6 +358,7 @@ function setupSidebarNavigation() {
     "general",
     "keys",
     "widgets",
+    "windows-customization",
   ]);
 
   navItems.forEach((btn) => {
@@ -381,6 +386,7 @@ function setupSidebarNavigation() {
       keysPage?.classList.toggle("active", tab === "keys");
       lockScreenPage.classList.toggle("active", tab === "lock-screen");
       widgetsPage?.classList.toggle("active", tab === "widgets");
+      wcPage?.classList.toggle("active", tab === "windows-customization");
       const isPlaceholder = !dedicatedTabs.has(tab);
       placeholderPage.classList.toggle("active", isPlaceholder);
 
@@ -479,6 +485,7 @@ async function setupWindowControls() {
   const syncMaximizeIcon = async () => {
     try {
       const maximized = await appWindow.isMaximized();
+      document.documentElement.classList.toggle("is-maximized", maximized);
       if (!iconMax) return;
       if (maximized) {
         iconMax.innerHTML = `
@@ -575,6 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupKeysSettings(state, renderAllConfigUI);
   setupLockScreenSettings(state, renderAllConfigUI);
   setupWidgetsSettings(state, renderAllConfigUI, navigateToTab);
+  setupWindowsCustomization(state, renderAllConfigUI);
   setupMediaControls();
   setupWindowControls();
   document.addEventListener("input", (e) => {

@@ -483,9 +483,17 @@ pub struct AppConfig {
     pub widgets: serde_json::Value,
     #[serde(default = "default_true")]
     pub widgets_snap_to_grid: bool,
+
+    // Phase 11: WINDOWS CUSTOMIZATION
+    #[serde(default = "default_windows_customization")]
+    pub windows_customization: serde_json::Value,
 }
 
 fn default_widgets_map() -> serde_json::Value {
+    serde_json::json!({})
+}
+
+fn default_windows_customization() -> serde_json::Value {
     serde_json::json!({})
 }
 
@@ -634,6 +642,7 @@ impl Default for AppConfig {
             desktop_mouse_parallax: false,
             widgets: default_widgets_map(),
             widgets_snap_to_grid: true,
+            windows_customization: default_windows_customization(),
         }
     }
 }
@@ -1152,6 +1161,12 @@ impl AppConfig {
             if let Some(en) = w_patch.get("parallax").and_then(|c| c.get("enabled")).and_then(|b| b.as_bool()) {
                 self.desktop_mouse_parallax = en;
             }
+        }
+        if let Some(wc_patch) = obj.get("windows_customization") {
+            if !self.windows_customization.is_object() {
+                self.windows_customization = default_windows_customization();
+            }
+            merge_json_object(&mut self.windows_customization, wc_patch);
         }
         if let Some(v) = obj.get("lock_screen_enabled").and_then(|v| v.as_bool()) {
             self.lock_screen = v;

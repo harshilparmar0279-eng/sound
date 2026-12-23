@@ -12,6 +12,10 @@ body {
   overflow: hidden;
 }
 
+html.is-maximized .app-shell {
+  border: none;
+}
+
 /* ==================== LEFT SIDEBAR ==================== */
 .sidebar {
   width: 220px;
