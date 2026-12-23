@@ -137,6 +137,12 @@ const EXACT_STARS = [
   { kind: 5, nx: 0.24, ny: 0.93, r: 0.135, rot: 0.28, speed: 0.95, phase: 1.8, seed: 97 },
   // 10. Tiny partially visible star on left-lower edge
   { kind: 4, nx: 0.03, ny: 0.86, r: 0.035, rot: 0.2, speed: 1.6, phase: 3.9, seed: 103 },
+  // 11-15. Subtle outer-sky 4-point diamond stars for smooth rotating word-sync blinks
+  { kind: 4, nx: 0.26, ny: 0.12, r: 0.026, rot: 0.05, speed: 1.3, phase: 0.7, seed: 117 },
+  { kind: 4, nx: 0.68, ny: 0.17, r: 0.028, rot: -0.06, speed: 1.15, phase: 2.3, seed: 131 },
+  { kind: 4, nx: 0.17, ny: 0.42, r: 0.024, rot: 0.1, speed: 1.45, phase: 4.5, seed: 149 },
+  { kind: 4, nx: 0.88, ny: 0.31, r: 0.025, rot: -0.1, speed: 1.2, phase: 1.2, seed: 163 },
+  { kind: 4, nx: 0.56, ny: 0.88, r: 0.027, rot: 0.08, speed: 1.38, phase: 3.1, seed: 179 },
 ];
 
 // Subtle scattered blue dust particles (fixed base positions with micro brightness shimmer)
@@ -313,8 +319,19 @@ export class BloomEngine {
     this.renderedMode = "";
     this.renderedStanzaIdx = -1;
     this.lastActiveRows = -1;
+    this.lastTotalRevealed = 0;
     this.lastStyleSig = "";
     this.lastFrameMs = 0;
+    this.lastGlobalBlinkAt = -9999;
+    this.lastDotBlinkAt = -9999;
+    this.blinkCursor4 = 0;
+    this.blinkCursor5 = 0;
+    this.starStates = EXACT_STARS.map(() => ({
+      blinkPulse: 0,
+      targetPulse: 0,
+      lastTriggeredAt: -9999,
+      riseUntil: 0,
+    }));
     this.smearEnergy = 0;
     this.nextScratchAt = 0;
     this.scratchUntil = 0;
@@ -342,9 +359,56 @@ export class BloomEngine {
     this.renderedMode = "";
     this.renderedStanzaIdx = -1;
     this.lastActiveRows = -1;
+    this.lastTotalRevealed = 0;
     this.lastStyleSig = "";
     this.lastFrameMs = 0;
+    this.lastGlobalBlinkAt = -9999;
+    this.lastDotBlinkAt = -9999;
+    this.starStates.forEach((st) => {
+      st.blinkPulse = 0;
+      st.targetPulse = 0;
+      st.lastTriggeredAt = -9999;
+      st.riseUntil = 0;
+    });
     this.smearEnergy = 0;
+  }
+
+  triggerStarBlink(intensity = 1.0, nowMs = performance.now(), { count4 = 4, count5 = 1 } = {}) {
+    if (nowMs - this.lastGlobalBlinkAt < 180) return;
+    this.lastGlobalBlinkAt = nowMs;
+
+    const total = EXACT_STARS.length;
+    const clampedIntensity = Math.max(0.2, Math.min(1.0, intensity));
+
+    // Select 3-5 four-point diamond stars whose 650ms cooldown has elapsed
+    let picked4 = 0;
+    for (let step = 0; step < total && picked4 < count4; step++) {
+      const idx = (this.blinkCursor4 + step) % total;
+      if (EXACT_STARS[idx].kind !== 4) continue;
+      const st = this.starStates[idx];
+      if (nowMs - st.lastTriggeredAt > 650) {
+        st.lastTriggeredAt = nowMs;
+        st.riseUntil = nowMs + 110;
+        st.targetPulse = clampedIntensity;
+        picked4 += 1;
+        this.blinkCursor4 = (idx + 1) % total;
+      }
+    }
+
+    // Select 1-2 chunky hand-drawn 5-point stars whose 650ms cooldown has elapsed
+    let picked5 = 0;
+    for (let step = 0; step < total && picked5 < count5; step++) {
+      const idx = (this.blinkCursor5 + step) % total;
+      if (EXACT_STARS[idx].kind !== 5) continue;
+      const st = this.starStates[idx];
+      if (nowMs - st.lastTriggeredAt > 650) {
+        st.lastTriggeredAt = nowMs;
+        st.riseUntil = nowMs + 110;
+        st.targetPulse = clampedIntensity;
+        picked5 += 1;
+        this.blinkCursor5 = (idx + 1) % total;
+      }
+    }
   }
 
   syncCanvasSize(rect, perfMode = "best") {
@@ -420,12 +484,13 @@ export class BloomEngine {
     return this.syncCanvasSize(useRect, perfMode);
   }
 
-  renderSky(dims, nowMs, bg, perfMode) {
+  renderSky(dims, nowMs, dt, bg, perfMode) {
     const ctx = this.ctx;
     const { w, h } = dims;
     const isWhiteBg = bg === "white";
     const isTransparentBg = bg === "cover" || bg === "live";
     const tSec = nowMs * 0.001;
+    const minDim = Math.min(w, h);
 
     ctx.clearRect(0, 0, w, h);
 
@@ -449,18 +514,52 @@ export class BloomEngine {
       }
     }
 
-    // Layer 3 & 4: Fixed hand-drawn textured blue stars with independent subtle blinking/glow
+    // Layer 3 & 4: Fixed hand-drawn textured blue stars with ambient twinkle + lyric-synced medium blink
     this.ensureStarSprites(w, h, isWhiteBg, isTransparentBg);
+    const riseRate = 1 - Math.exp(-22 * dt);
+    const decayRate = 1 - Math.exp(-6.5 * dt);
+
     for (let i = 0; i < EXACT_STARS.length; i++) {
       const st = EXACT_STARS[i];
+      const state = this.starStates[i];
       const sprite = this.starSprites[i];
-      if (!sprite) continue;
-      // Independent gentle twinkle (never flashes aggressively or disappears completely)
+      if (!sprite || !state) continue;
+
+      // Smooth 420ms medium blink curve: fast soft rise (0..110ms) -> dreamy exponential decay
+      if (nowMs < state.riseUntil) {
+        state.blinkPulse += (state.targetPulse - state.blinkPulse) * riseRate;
+      } else {
+        state.blinkPulse += (0 - state.blinkPulse) * decayRate;
+      }
+      const pulse = state.blinkPulse;
+
+      // Gentle ambient baseline (0.35 <-> 0.65) boosted smoothly to 1.0 on word blink
       const wave = 0.5 + 0.5 * Math.sin(tSec * st.speed + st.phase);
-      const alpha = isTransparentBg ? 0.28 + wave * 0.22 : 0.62 + wave * 0.36;
+      const baseAlpha = isTransparentBg ? 0.22 + wave * 0.18 : 0.35 + wave * 0.3;
+      const alpha = Math.min(1.0, baseAlpha + pulse * (1.0 - baseAlpha));
+      const scale = 1.0 + pulse * (st.kind === 4 ? 0.28 : 0.12);
+
+      const cx = st.nx * w;
+      const cy = st.ny * h;
+      const sw = sprite.width * scale;
+      const sh = sprite.height * scale;
+
       ctx.save();
+      // Soft icy-white/pale-blue halo boost (+45% outer glow) during lyric blink
+      if (pulse > 0.04 && perfMode !== "light") {
+        const haloR = Math.max(10, minDim * st.r * (st.kind === 4 ? 1.85 : 1.45));
+        const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, haloR);
+        halo.addColorStop(0, `rgba(178, 201, 242, ${(0.34 * pulse).toFixed(3)})`);
+        halo.addColorStop(0.55, `rgba(119, 153, 211, ${(0.16 * pulse).toFixed(3)})`);
+        halo.addColorStop(1, "rgba(119, 153, 211, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.globalAlpha = alpha;
-      ctx.drawImage(sprite, st.nx * w - sprite.width * 0.5, st.ny * h - sprite.height * 0.5);
+      ctx.drawImage(sprite, cx - sw * 0.5, cy - sh * 0.5, sw, sh);
       ctx.restore();
     }
 
@@ -509,7 +608,7 @@ export class BloomEngine {
     const dims = this.ensureDom(stageRect || { width: window.innerWidth || 1280, height: window.innerHeight || 720 }, perfMode);
     if (!dims) return;
 
-    this.renderSky(dims, nowMs, bg, perfMode);
+    this.renderSky(dims, nowMs, dt, bg, perfMode);
 
     const glowPct = Math.max(0, Math.min(100, Number(config.lyrics_glow ?? 65))) / 100;
     const isTranslucentBg = bg === "cover" || bg === "live";
@@ -604,13 +703,20 @@ export class BloomEngine {
           dot.style.transform = `scale(${sc.toFixed(3)})`;
         });
       }
+      if (nowMs - this.lastDotBlinkAt >= 850) {
+        this.lastDotBlinkAt = nowMs;
+        this.triggerStarBlink(0.6, nowMs, { count4: 3, count5: 1 });
+      }
       return;
     }
 
+    let isNewStanza = false;
     if (this.renderedMode !== "stanza" || this.renderedStanzaIdx !== stanzaIdx || !this.blockEl) {
+      isNewStanza = true;
       this.renderedMode = "stanza";
       this.renderedStanzaIdx = stanzaIdx;
       this.lastActiveRows = 0;
+      this.lastTotalRevealed = 0;
       this.dotsEl = null;
       this.smearEnergy = perfMode === "light" ? 0 : 1.0;
 
@@ -630,10 +736,12 @@ export class BloomEngine {
 
     const rowEls = this.blockEl.querySelectorAll(".le-bloom-row");
     let activeRows = 0;
+    let totalRevealed = 0;
     st.lines.forEach((ln, rIdx) => {
       const rowEl = rowEls[rIdx];
       if (!rowEl) return;
       const rev = ln.words.filter((w) => w.start_ms <= positionMs + 30).length;
+      totalRevealed += rev;
       const isRowActive = rev > 0;
       if (isRowActive) activeRows += 1;
       rowEl.classList.toggle("is-active", isRowActive);
@@ -642,6 +750,14 @@ export class BloomEngine {
         wEl.classList.toggle("is-revealed", wIdx < rev);
       });
     });
+
+    if (isNewStanza || totalRevealed > this.lastTotalRevealed) {
+      this.lastTotalRevealed = totalRevealed;
+      this.triggerStarBlink(isNewStanza ? 1.0 : 0.88, nowMs, {
+        count4: isNewStanza ? 4 : 3,
+        count5: isNewStanza ? 2 : 1,
+      });
+    }
 
     if (activeRows > this.lastActiveRows) {
       this.lastActiveRows = activeRows;
